@@ -6,11 +6,12 @@
 import { Hono } from 'hono';
 import { getWafeqDraftSummary } from '../services/wafeq.js';
 import { getProfitAndLoss, getTrialBalance } from '../services/wafeq_reports.js';
-import { postBasecampMessage } from '../services/basecamp.js';
+import { postBasecampMessage, uploadBasecampFile } from '../services/basecamp.js';
+import { buildReportDocument, renderReportPdf } from '../services/report_pdf.js';
 import { notifyAdmins } from '../services/telegram.js';
 import { baseCurrency } from '../lib/currency.js';
 import { renderFinancialReport } from '../lib/report_render.js';
-import { AR_MONTHS } from '../lib/format.js';
+import { AR_MONTHS, escapeHtml, formatDate, isolate } from '../lib/format.js';
 import { authenticate } from '../lib/auth.js';
 import { writeLog } from '../lib/db.js';
 
@@ -94,9 +95,14 @@ function toSection(title, settled) {
  * يُذكر سببه في متن التقرير وفي السجلّ وفي تنبيه المسؤولين — ولا يُنشر
  * تقريرٌ ناقصٌ صامتٌ عن نقصه.
  *
+ * ومع الرسالة ملفُّ PDF يُرفع إلى «المستندات والملفات» في المشروع نفسه،
+ * وتحمل الرسالة رابطه. وتعذّرُ الملف لا يمنع الرسالة: النصّ يُنشر، ويُذكر
+ * التعذّر في متنه وفي تنبيه المسؤولين — والتقرير لا يضيع لأن ملفه تعثّر.
+ *
  * type: 'monthly' | 'quarterly' | 'annual'
+ * deps: للاختبار — { renderPdf(env, html) } بديلاً عن ربط المتصفّح.
  */
-export async function generateAndSendFinancialReport(env, type) {
+export async function generateAndSendFinancialReport(env, type, deps = {}) {
   const { after, before, label } = periodRange(type, new Date());
 
   const settled = await Promise.allSettled([
@@ -116,7 +122,7 @@ export async function generateAndSendFinancialReport(env, type) {
 
   const kindLabel =
     type === 'annual' ? 'سنوي' : type === 'quarterly' ? 'ربعي' : 'شهري';
-  const contentHtml = renderFinancialReport({
+  const reportHtml = renderFinancialReport({
     kindLabel,
     periodLabel: label,
     after,
@@ -124,14 +130,44 @@ export async function generateAndSendFinancialReport(env, type) {
     currency: baseCurrency(env),
     sections,
   });
+  const title = `التقرير المالي (${kindLabel}) — ${label}`;
 
-  await postBasecampMessage(env, `📊 التقرير المالي (${kindLabel}) — ${label}`, contentHtml);
+  // ملف PDF أولاً، ليحمل الرسالةُ رابطه.
+  let file = null;
+  let fileError = null;
+  try {
+    const renderPdf = deps.renderPdf || renderReportPdf;
+    const bytes = await renderPdf(env, buildReportDocument({ title, bodyHtml: reportHtml }));
+    file = await uploadBasecampFile(env, {
+      filename: `naf-financial-report-${type}-${after}_${before}.pdf`,
+      displayName: title,
+      contentType: 'application/pdf',
+      bytes,
+      descriptionHtml: `<div>الفترة من ${isolate(formatDate(after) || after)} إلى ${isolate(
+        formatDate(before) || before
+      )}</div>`,
+    });
+  } catch (err) {
+    fileError = (err && err.message) || String(err);
+  }
 
+  const fileHtml = file && file.app_url
+    ? `<p><strong>ملف PDF:</strong> <a href="${escapeHtml(file.app_url)}">${escapeHtml(title)}</a></p>`
+    : fileError
+      ? `<p><strong>تعذّر إنشاء ملف PDF:</strong> ${escapeHtml(fileError)}</p>`
+      : '';
+
+  await postBasecampMessage(env, `📊 ${title}`, fileHtml + reportHtml);
+
+  const problems = [
+    ...failed.map((s) => `${s.title} (${s.error})`),
+    ...(fileError ? [`ملف PDF (${fileError})`] : []),
+  ];
   await writeLog(env.DB, {
     action: 'financial_report',
-    status: failed.length ? 'error' : 'success',
-    errorDetails: failed.length
-      ? `${type}:${label} — نُشر ناقصاً: ${failed.map((s) => `${s.title} (${s.error})`).join(' | ')}`
+    status: problems.length ? 'error' : 'success',
+    errorDetails: problems.length
+      ? `${type}:${label} — نُشر ناقصاً: ${problems.join(' | ')}`
       : `${type}:${label}`,
   });
 
@@ -143,8 +179,23 @@ export async function generateAndSendFinancialReport(env, type) {
         `\n\nالأقسام الأخرى نُشرت على بيسكامب.`
     );
   }
+  if (fileError) {
+    await notifyAdmins(
+      env,
+      `⚠️ <b>تعذّر رفع ملف PDF للتقرير المالي</b>\n\n📌 ${kindLabel} — ${label}\n❌ ${fileError}` +
+        `\n\nالرسالة النصية نُشرت على بيسكامب.`
+    );
+  }
 
-  return { type, label, after, before, missing: failed.map((s) => s.title) };
+  return {
+    type,
+    label,
+    after,
+    before,
+    missing: failed.map((s) => s.title),
+    fileUrl: (file && file.app_url) || null,
+    fileError,
+  };
 }
 
 // حماية التشغيل اليدوي للتقرير (جلسة مستخدم أو DASHBOARD_API_KEY).
