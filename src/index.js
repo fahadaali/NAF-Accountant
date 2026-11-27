@@ -10,6 +10,7 @@ import telegramRoute from './routes/telegram.js';
 import reportsRoute, {
   generateAndSendReport,
   generateAndSendFinancialReport,
+  REPORT_CRON,
 } from './routes/reports.js';
 import dashboardRoute from './routes/dashboard.js';
 import basecampOauthRoute from './routes/basecamp_oauth.js';
@@ -113,7 +114,8 @@ export default {
   // ------------------------------------------------------------------
   // معالج المهام المجدولة (Cron Triggers):
   //   "0 22 * * *" (كل ليلة)   → مزامنة شجرة الحسابات من وافق.
-  //   "0 6 1 * *"  (أول الشهر) → التقرير الشهري إلى بيسكامب.
+  //   "0 6 1 * *"  (أول الشهر) → ملخص المسودات المعلّقة إلى بيسكامب.
+  //   REPORT_CRON  (يوم 6)     → التقارير المالية — بعد مهلة الإقفال.
   // ------------------------------------------------------------------
   async scheduled(event, env, ctx) {
     const runSafe = (action, label, fn) =>
@@ -150,14 +152,16 @@ export default {
           generateAndSendReport(env)
         );
 
-      case '0 7 1 * *': {
-        // أول كل شهر — التقارير المالية (المنطق يحدّد النوع لتقليل مهام Cron):
+      case REPORT_CRON: {
+        // يوم 6 من كل شهر — التقارير المالية للفترة السابقة، بعد مهلة
+        // REPORT_DELAY_DAYS ليكتمل إدخال قيودها في وافق. والمنطق يحدّد النوع
+        // لتقليل مهام Cron:
         const month = new Date().getUTCMonth(); // 0-based
         runSafe('cron_financial_monthly', 'التقرير المالي الشهري', () =>
           generateAndSendFinancialReport(env, 'monthly')
         );
         if (month % 3 === 0) {
-          // يناير/أبريل/يوليو/أكتوبر → بداية ربع جديد → تقرير الربع السابق
+          // يناير/أبريل/يوليو/أكتوبر → أول شهر في ربع جديد → تقرير الربع السابق
           runSafe('cron_financial_quarterly', 'التقرير المالي الربعي', () =>
             generateAndSendFinancialReport(env, 'quarterly')
           );
