@@ -158,3 +158,82 @@ test('تعذّر الملف لا يمنع الرسالة، ويُذكر سببه
     net.restore();
   }
 });
+
+// ---------------------------------------------------------------------------
+// ٤. متن الملف — جداول من شكل وافق الفعلي
+// ---------------------------------------------------------------------------
+
+import { readFileSync } from 'node:fs';
+import { renderFinancialReportPdf } from '../src/lib/report_pdf_view.js';
+
+const FIXTURE = JSON.parse(readFileSync(new URL('./fixtures/wafeq-q3-2026.json', import.meta.url), 'utf8'));
+const pdfBody = (sections, extra = {}) =>
+  renderFinancialReportPdf({
+    kindLabel: 'ربعي',
+    periodLabel: 'الربع 3 من 2026',
+    after: '2026-07-01',
+    before: '2026-09-30',
+    currency: 'SAR',
+    issuedOn: '2026-10-06',
+    sections,
+    ...extra,
+  });
+
+test('الأرباح والخسائر جدولٌ بأعمدة الأشهر ثم الإجمالي', () => {
+  const html = pdfBody([{ title: 'الأرباح والخسائر', data: FIXTURE.profit_and_loss }]);
+  assert.match(html, /<table class="fin">/);
+  assert.match(html, /<th class="num">يوليو<\/th><th class="num">أغسطس<\/th><th class="num">سبتمبر<\/th><th class="num">الإجمالي<\/th>/);
+  assert.match(html, /إجمالي الإيرادات/);
+  assert.match(html, /<tr class="res">.*صافي الربح/);
+});
+
+test('ميزان المراجعة جدولٌ بالأرصدة الأربعة والإجمالي العام', () => {
+  const html = pdfBody([{ title: 'ميزان المراجعة', data: FIXTURE.trial_balance }]);
+  for (const h of ['الرصيد الافتتاحي', 'مدين', 'دائن', 'الرصيد الختامي']) {
+    assert.match(html, new RegExp(`<th class="num">${h}</th>`));
+  }
+  assert.match(html, /إجمالي الأصول/);
+});
+
+test('المبلغ السالب: الرقم معزول LTR فتبقى الإشارة قبله، وله صنف لا لون وحده', () => {
+  const html = pdfBody([{ title: 'الأرباح والخسائر', data: FIXTURE.profit_and_loss }]);
+  assert.match(html, /<td class="num neg"><span dir="ltr">-565\.00<\/span> ر\.س<\/td>/);
+  assert.ok(!html.includes('⃁'), 'لا رمز ريال في المطبوع');
+});
+
+test('أكثر من ثلاثة أشهر: الإجمالي وحده، ويُقال ذلك', () => {
+  const annual = structuredClone(FIXTURE.profit_and_loss);
+  annual.columns = [...Array(12).keys()]
+    .map((i) => ({ label: `M${i}`, id: `m${i}` }))
+    .concat([{ label: 'Totals', id: 'row_totals' }]);
+  const widen = (n) => {
+    if (Array.isArray(n)) return n.forEach(widen);
+    if (n && typeof n === 'object') {
+      for (const [k, v] of Object.entries(n)) {
+        if (k === 'values' && Array.isArray(v) && v.length === 4) n[k] = [v[0], ...Array(11).fill(0), v[3]];
+        else widen(v);
+      }
+    }
+  };
+  widen(annual);
+  const html = pdfBody([{ title: 'الأرباح والخسائر', data: annual }]);
+  assert.match(html, /<th class="lbl">الحساب<\/th><th class="num">الإجمالي<\/th><\/tr>/);
+  assert.match(html, /يُعرض إجمالي الفترة/);
+});
+
+test('القسم المتعذّر يُعلن في الملف، والشكل المجهول يُعرض بالعارض العام', () => {
+  const html = pdfBody([
+    { title: 'ميزان المراجعة', error: 'down' },
+    { title: 'الأرباح والخسائر', data: { results: [{ account_name: 'أتعاب', amount: '9.00' }] } },
+  ]);
+  assert.match(html, /class="alert"><strong>تعذّر جلب هذا القسم:<\/strong> down/);
+  assert.match(html, /9\.00 ر\.س/);
+});
+
+test('الترويسة: الشعار إن وُجد، والفترة، وتاريخ الإصدار', () => {
+  const withMark = pdfBody([], { markDataUri: 'data:image/svg+xml;base64,AA==' });
+  assert.match(withMark, /<img class="mark" src="data:image\/svg\+xml;base64,AA=="/);
+  assert.ok(!pdfBody([]).includes('<img'), 'بلا شعار لا صورة مكسورة');
+  assert.match(withMark, /2026\/07\/01/);
+  assert.match(withMark, /تاريخ الإصدار .*2026\/10\/06/);
+});

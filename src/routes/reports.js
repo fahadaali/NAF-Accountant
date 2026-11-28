@@ -7,7 +7,8 @@ import { Hono } from 'hono';
 import { getWafeqDraftSummary } from '../services/wafeq.js';
 import { getProfitAndLoss, getTrialBalance } from '../services/wafeq_reports.js';
 import { postBasecampMessage, uploadBasecampFile } from '../services/basecamp.js';
-import { buildReportDocument, renderReportPdf } from '../services/report_pdf.js';
+import { buildReportDocument, loadMarkDataUri, renderReportPdf } from '../services/report_pdf.js';
+import { renderFinancialReportPdf } from '../lib/report_pdf_view.js';
 import { notifyAdmins } from '../services/telegram.js';
 import { baseCurrency } from '../lib/currency.js';
 import { renderFinancialReport } from '../lib/report_render.js';
@@ -137,7 +138,17 @@ export async function generateAndSendFinancialReport(env, type, deps = {}) {
   let fileError = null;
   try {
     const renderPdf = deps.renderPdf || renderReportPdf;
-    const bytes = await renderPdf(env, buildReportDocument({ title, bodyHtml: reportHtml }));
+    const pdfBody = renderFinancialReportPdf({
+      kindLabel,
+      periodLabel: label,
+      after,
+      before,
+      currency: baseCurrency(env),
+      sections,
+      issuedOn: new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10), // توقيت السعودية
+      markDataUri: await loadMarkDataUri(env),
+    });
+    const bytes = await renderPdf(env, buildReportDocument({ title, bodyHtml: pdfBody }));
     file = await uploadBasecampFile(env, {
       filename: `naf-financial-report-${type}-${after}_${before}.pdf`,
       displayName: title,

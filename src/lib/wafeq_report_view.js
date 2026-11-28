@@ -19,6 +19,9 @@
 // لا رقم يُحتسب هنا: المجموع هو ما أرسلته وافق في `summary`، والإجمالي هو
 // عمود الإجماليات في ردّها. وما لا يطابق هذا الشكل يعود فارغاً، فيعرضه
 // العارض العام كما كان — لا يضيع قسم لأن وافق غيّرت شكلها.
+//
+// وأدواتُ القراءة هنا مُصدَّرة ليبني بها ملفُّ PDF جداولَه من الشكل نفسه
+// (`report_pdf_view.js`) — قراءةٌ واحدة للبنية، وعرضان.
 // ============================================================================
 
 import { formatMoney } from './currency.js';
@@ -32,7 +35,7 @@ const MAX_DEPTH = 8; // حارسٌ من بنية دائرية أو عميقة ب
  * مسجّلة في `naf-terms.md` (عناوين القوائم المالية). ما ليس هنا يظهر بتسمية
  * وافق الإنجليزية كما وردت، ولا يُترجم بالتخمين — يُسجَّل في naf-ui أولاً.
  */
-const GROUP_TERMS = {
+export const GROUP_TERMS = {
   // الأرباح والخسائر
   INCOME: { title: 'الإيرادات', total: 'إجمالي الإيرادات' },
   COGS: { title: 'تكلفة المبيعات', total: 'إجمالي تكلفة المبيعات' },
@@ -63,11 +66,11 @@ const GROUP_TERMS = {
 };
 
 /* مجموعات هي نتيجة لا بنود: تُعرض سطراً واحداً ولو كانت صفراً. */
-const RESULT_GROUPS = new Set(['GROSS_MARGIN', 'OPERATING_PROFIT', 'NET_PROFIT']);
+export const RESULT_GROUPS = new Set(['GROSS_MARGIN', 'OPERATING_PROFIT', 'NET_PROFIT']);
 
 /* حقول ميزان المراجعة بترتيب قراءتها: من أين بدأ الحساب، ما دخله وما خرج،
    وأين انتهى. الأربعة مسجّلة في `naf-terms.md`. */
-const BALANCE_FIELDS = [
+export const BALANCE_FIELDS = [
   ['opening_balance_to_bcy', 'الرصيد الافتتاحي'],
   ['debit_to_bcy', 'مدين'],
   ['credit_to_bcy', 'دائن'],
@@ -77,28 +80,28 @@ const BALANCE_FIELDS = [
 /* مفاتيح ليست صفوفاً في التقرير وإن احتوت أسماء — رأسه وأعمدته ومجاميعه. */
 const SKIP_KEYS = new Set(['summary', 'overview', 'columns', 'metadata_columns']);
 
-const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
-const hasText = (v) => typeof v === 'string' && v.trim() !== '';
+export const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+export const hasText = (v) => typeof v === 'string' && v.trim() !== '';
 
 /** نصٌّ وارد مُهرَّب، معزولٌ إن خالط العربيةَ رقمٌ أو حرف لاتيني. */
-function text(value) {
+export function text(value) {
   const safe = escapeHtml(value);
   return /[0-9A-Za-z]/.test(String(value)) ? isolate(safe) : safe;
 }
 
 /** اسم الصفّ: `label` كما أرسلته وافق («415 Attorney's fees»)، وإلا رمزه واسمه. */
-function lineLabel(node) {
+export function lineLabel(node) {
   if (hasText(node.label)) return node.label;
   return [node.code, node.name].filter(hasText).join(' ');
 }
 
-const groupCode = (node) => String(node.group || node.id || '').toUpperCase();
+export const groupCode = (node) => String(node.group || node.id || '').toUpperCase();
 
 /**
  * الصفوف المباشرة تحت عقدة: أول ما يُصادَف على كل مسار مما يحقّق `isLine`،
  * دون النزول داخله — أبناؤه يُجمعون حين يُعرض هو.
  */
-function childLines(node, isLine) {
+export function childLines(node, isLine) {
   const found = [];
   const visit = (value, depth) => {
     if (depth > MAX_DEPTH) return;
@@ -139,7 +142,7 @@ function columnTitle(column) {
 }
 
 /** أعمدة التقرير، وموضع عمود الإجماليات إن أرسلته وافق. */
-function readColumns(data) {
+export function readColumns(data) {
   if (!Array.isArray(data.columns) || data.columns.length === 0) return null;
   const columns = data.columns.map((column) => (isObj(column) ? column : {}));
   let totalIndex = columns.findIndex(
@@ -151,7 +154,7 @@ function readColumns(data) {
 }
 
 /** مصفوفة الأرقام في الصفّ — كل عناصرها أرقام، وطولها طول الأعمدة. */
-function ownValues(node, count) {
+export function ownValues(node, count) {
   if (!isObj(node)) return null;
   for (const value of Object.values(node)) {
     if (
@@ -226,7 +229,7 @@ function renderProfitAndLoss(data, currency) {
 // ميزان المراجعة — أرصدة
 // ---------------------------------------------------------------------------
 
-const hasBalances = (node) =>
+export const hasBalances = (node) =>
   isObj(node) && BALANCE_FIELDS.some(([key]) => asNumber(node[key]) !== null);
 
 /** الحقول الأربعة سطراً واحداً، بالترتيب المحاسبي. */
