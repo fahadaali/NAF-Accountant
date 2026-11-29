@@ -1512,6 +1512,15 @@ async function handleTelegramMessage(env, message, isEdited = false) {
         else contactId = await createContact(env, sel || prior.analyzed.contact_name); // اسم جديد
       }
 
+      /* صفّ الجواب هو الذي يُرحَّل، فيحمل التحليل كما يحمله صفّ «تأكيد»
+         المكرّرة أعلاه. كان يُرحَّل بـ`processed_json` فارغ، فيصير صفّاً
+         مُرحّلاً بلا محتوى: يقرؤه كشف التكرار في العملية التالية من اليوم
+         نفسه `null` فتفشل بـ«Cannot read properties of null (reading 'type')»،
+         ولا يجده التعديل ولا الحذف. */
+      await updateTransaction(env.DB, txId, {
+        processedJson: JSON.stringify(prior.analyzed),
+        status: 'analyzed',
+      });
       await finalizeAndPost(env, {
         txId,
         chatId,

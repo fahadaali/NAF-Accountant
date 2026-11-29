@@ -336,6 +336,10 @@ export async function findSimilarPostedToday(db, chatId, { type, total, currency
     } catch (_) {
       continue;
     }
+    // `processed_json` فارغ يُقرأ `null` لا خطأً — `JSON.parse(null)` يعيد null —
+    // فيُسقط الحلقة كلّها ومعها العملية الجديدة. صفوفٌ كهذه موجودة: مسار اختيار
+    // جهة الاتصال كان يرحّل صفّ الجواب بلا تحليل.
+    if (!r || typeof r !== 'object') continue;
     if (r.type !== type) continue;
     if (date && r.date !== date) continue;
     if ((contactName || '') !== (r.contact_name || '')) continue;
