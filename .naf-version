@@ -17,6 +17,8 @@ https://github.com/fahadaali/naf-ui/releases/tag/v2.16.0
   وnaf-app-shell.css وsection-panel وplatform-icon وappearance-settings
   (للدوالّ وحدها — لا يُعرض AppearanceSettings)، وpage-header وstat-card
   وcheckbox وprogress وspinner، وbrand/naf-logo.
+- الهيكل (د٣) — Rail وSectionPanel وAppHeader وAccountMenu، وعقدا الشريط والمظهر
+  (src/routes/hub.js)، وسكربت الإقلاع نسخة حرفية من APPEARANCE_BOOT_SCRIPT.
 
 الرقم يُكتب هنا وحده. لا تكرّره في ترويسات ملفات naf/ — تكراره في
 عشرة مواضع هو نفسه مصدر انحراف.

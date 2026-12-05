@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { fmtNumber, isolate } from '../lib/format.js';
-import { LogOut, LoaderCircle, CircleCheck, ShieldCheck, ShieldAlert, Send, ChartColumn, CircleAlert, CircleHelp } from 'lucide-react';
+import { LoaderCircle, CircleCheck, ShieldCheck, ShieldAlert, Send, ChartColumn, CircleAlert, CircleHelp } from 'lucide-react';
 import { Alert, AlertDescription } from '../naf/ui/alert.jsx';
 import { Button } from '../naf/ui/button.jsx';
 import { Card } from '../naf/ui/card.jsx';
@@ -30,7 +30,7 @@ const ASR_LABELS = {
   cloudflare: { name: 'Cloudflare Whisper', note: 'دقة محدودة للعربية — أضِف مفتاح ElevenLabs لرفعها', variant: 'warning' },
 };
 
-export default function Settings({ user, onLogout }) {
+export default function Settings() {
   const [status, setStatus] = useState(null);
   const [asr, setAsr] = useState(null);
   const [error, setError] = useState('');
@@ -90,19 +90,8 @@ export default function Settings({ user, onLogout }) {
       {error && <Alert variant="destructive"><CircleAlert /><AlertDescription>{error}</AlertDescription></Alert>}
       {msg && <Alert variant="success"><CircleCheck /><AlertDescription>{msg}</AlertDescription></Alert>}
 
-      {/* الحساب */}
-      <Card className="p-6">
-        <h3 className="font-bold text-foreground mb-1">الحساب</h3>
-        <div className="flex flex-wrap items-center justify-between gap-3 mt-3">
-          <div className="min-w-0">
-            <bdi className="block break-all font-semibold text-foreground">{user?.email}</bdi>
-            <div className="text-xs text-muted-foreground">
-              الصلاحية: {user?.role === 'admin' ? 'مسؤول' : 'مستخدم'}
-            </div>
-          </div>
-          <Button variant="ghost" onClick={onLogout}><LogOut size={20} className="rtl:-scale-x-100" aria-hidden="true" /> تسجيل الخروج</Button>
-        </div>
-      </Card>
+      {/* بطاقة «الحساب» (البريد والصلاحية وتسجيل الخروج) نُقلت إلى قائمة الحساب
+          في الترويسة: ما يخصّ الحساب موضعه هناك وحده (naf-terms.md §٢). */}
 
       {/* مزوّد تحويل الصوت */}
       {asr && (

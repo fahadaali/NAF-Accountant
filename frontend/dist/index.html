@@ -16,17 +16,11 @@
     <meta name="theme-color" content="#0e1114" media="(prefers-color-scheme: dark)" />
 
     <!-- المظهر يُطبَّق قبل الرسم فلا تومض الصفحة بالوضع الخطأ.
-         نفس مفتاح التخزين ونفس المنطق في naf/ui/theme-toggle.jsx. -->
-    <script>
-      (function () {
-        try {
-          var v = localStorage.getItem('naf-theme');
-          var dark = v === 'dark' || (v !== 'light' &&
-            window.matchMedia('(prefers-color-scheme: dark)').matches);
-          document.documentElement.classList.toggle('dark', dark);
-        } catch (e) { /* التخزين غير متاح — يبقى الافتراضي */ }
-      })();
-    </script>
+         نسخةٌ حرفية من APPEARANCE_BOOT_SCRIPT في naf-ui v2.16.0
+         (registry/naf/ui/appearance-settings.tsx) — المنصة بلا تصيير خادم فلا
+         تستورده. تُنسخ ثانيةً في الالتزام نفسه الذي يرفع التثبيت متى تغيّر.
+         وما يأتي من الحساب في المركز يغلبها بعد التحميل (naf-appearance.md). -->
+    <script>try{var t=localStorage.getItem("naf-theme");if(t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}try{var a=JSON.parse(localStorage.getItem("naf-appearance")||"null");if(a){var r=document.documentElement;if(a.glass)r.dataset.glass=a.glass;if(a.backdrop)r.dataset.backdrop=a.backdrop;if(a.motion===false)r.dataset.backdropMotion="off"}}catch(e){}</script>
 
     
     <!--
@@ -46,8 +40,8 @@
     <title>ناف القانونية — المحاسب الذكي</title>
     <!-- الخط من عنصر naf-font في السجلّ — مستضاف ذاتياً عبر @fontsource،
          بلا طلبات لخوادم خارجية. حلّ محلّ تحميل Cairo/Tajawal من Google Fonts. -->
-    <script type="module" crossorigin src="/assets/index-DNV53n_a.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-BRN_r3aj.css">
+    <script type="module" crossorigin src="/assets/index-B5t_f4y_.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-CXdyMc_T.css">
   </head>
   <body>
     <div id="root"></div>

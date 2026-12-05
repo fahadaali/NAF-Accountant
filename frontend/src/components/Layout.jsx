@@ -1,31 +1,59 @@
-import { useEffect } from 'react';
-import { fmtDate } from '../lib/format.js';
-import { ThemeToggle } from '../naf/ui/theme-toggle.jsx';
-import { NavLink, useLocation } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, ArrowLeftRight, TrendingUp, ListTree,
-  Repeat, Users, ClipboardList, Settings, ShieldCheck,
+  Repeat, Users, ClipboardList, Settings,
 } from 'lucide-react';
 import {
   AppShell, AppMain, AppHeader, HeaderStart, HeaderEnd, AppContent,
-  Sidebar, SidebarHeader, SidebarNav, SidebarFooter,
-  ShellBackdrop, MenuButton, AccountMenu, PlatformsLink, navLinkClassName, useShell,
+  Rail, RailItem, MenuButton, PanelToggle, Breadcrumbs, AccountMenu, useShell,
 } from '../naf/ui/app-shell.jsx';
+import { SectionPanel } from '../naf/ui/section-panel.jsx';
+import { NafLogo } from '../naf/brand/naf-logo.jsx';
+import {
+  applyAppearance, parseAppearance, readCachedAppearance,
+} from '../naf/ui/appearance-settings.jsx';
+import { api } from '../lib/api.js';
 
-// الأيقونات من خريطة ناف (naf-icons.md) — مقاس ٢٤ للتنقّل.
-const links = [
-  { to: '/', label: 'لوحة التحكم', Icon: LayoutDashboard, end: true },
-  { to: '/transactions', label: 'العمليات', Icon: ArrowLeftRight },
-  { to: '/analytics', label: 'التحليلات', Icon: TrendingUp },
-  { to: '/accounts', label: 'شجرة الحسابات', Icon: ListTree },
-  { to: '/recurring', label: 'العمليات المتكرّرة', Icon: Repeat, adminOnly: true },
-  { to: '/team', label: 'الفريق والصلاحيات', Icon: Users, adminOnly: true },
-  { to: '/members', label: 'المستخدمون والصلاحيات', Icon: ShieldCheck, adminOnly: true },
-  { to: '/logs', label: 'سجلّ النظام', Icon: ClipboardList },
-  { to: '/settings', label: 'الإعدادات', Icon: Settings },
+/* ═══ هيكل ناف 2.0 — يُركَّب ولا يُعاد بناؤه (CLAUDE.md §٤) ═══
+
+   ثلاث طبقات: شريط المنصات (Rail)، ولوحة الأقسام (SectionPanel)، ومساحة
+   العمل. المنصة تمرّر بياناتها، والمكوّنات تملك الترتيب والمقاسات.
+
+   الأسماء من naf-terms.md («محاسب ناف — نصوص الواجهة» و«مجموعات التنقّل»)،
+   والأيقونات من naf-icons.md («المحاسبة والمالية» و«التنقّل»).
+
+   الأقسام بلا عنوان ثلاثةٌ للعضو وأربعةٌ للمسؤول — «أربعة أو أقل تُسرد بلا
+   عنوان». و«شجرة الحسابات» تحت «النظام» بقرار المالك: تُضبط بالمزامنة من
+   وافق ثم تُراجَع. و«الإعدادات» في الموضعين المسجّلين: آخر الشريط، وآخر
+   «النظام» — ويراها كل عضو بقرار المالك. */
+
+const PLATFORM_TITLE = 'محاسب ناف';
+const PLATFORM_SUBTITLE = 'المحاسبة الآلية المتكاملة';
+
+const HOME = { key: 'home', label: 'لوحة التحكم', icon: LayoutDashboard, href: '/' };
+
+const SECTIONS = [
+  { key: 'transactions', label: 'العمليات', icon: ArrowLeftRight, href: '/transactions' },
+  { key: 'analytics', label: 'التحليلات', icon: TrendingUp, href: '/analytics' },
+  { key: 'recurring', label: 'العمليات المتكرّرة', icon: Repeat, href: '/recurring', adminOnly: true },
 ];
 
-/** يغلق الدرج عند الانتقال — وإلا بقي مفتوحاً فوق الشاشة الجديدة. */
+const SYSTEM = [
+  { key: 'accounts', label: 'شجرة الحسابات', icon: ListTree, href: '/accounts' },
+  { key: 'logs', label: 'سجلّ النظام', icon: ClipboardList, href: '/logs' },
+  { key: 'members', label: 'المستخدمون والصلاحيات', icon: Users, href: '/members', adminOnly: true },
+  { key: 'settings', label: 'الإعدادات', icon: Settings, href: '/settings' },
+];
+
+/** درجة الصلاحية كما هي مسجّلة — تُعرض في صدر قائمة الحساب. */
+const ROLE_LABELS = { admin: 'مسؤول', editor: 'محرّر', viewer: 'مستخدم (اطّلاع)' };
+
+function isActive(href, pathname) {
+  return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** يغلق ورقة اللوحة على الجوال عند الانتقال — وإلا بقيت فوق الشاشة الجديدة. */
 function CloseDrawerOnNavigate() {
   const { setOpen } = useShell();
   const { pathname } = useLocation();
@@ -35,66 +63,128 @@ function CloseDrawerOnNavigate() {
   return null;
 }
 
+/**
+ * المظهر من الحساب في المركز (naf-appearance.md): يُطبَّق عند التحميل وعند
+ * العودة إلى الصفحة، ويُكتب الوضع إلى الحساب حين يغيّره القارئ. ولا تحفظ
+ * المنصة نسختها: ما في المتصفّح ذاكرةُ `applyAppearance` لمنع الوميض وحده.
+ */
+function useAccountAppearance() {
+  const [prefs, setPrefs] = useState(() => readCachedAppearance());
+
+  const load = useCallback(async () => {
+    try {
+      const res = await api.appearance();
+      const next = parseAppearance(res.appearance);
+      applyAppearance(next);
+      setPrefs(next);
+    } catch (_) {
+      /* المركز متعذّر — يبقى ما طبّقه سكربت الإقلاع، والقراءة التالية تعيده. */
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') load();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [load]);
+
+  const setTheme = (theme) => {
+    // يُطبَّق فوراً ثم يُكتب: لا ينتظر القارئ الشبكة ليرى ما اختاره. وإن
+    // فشلت الكتابة يبقى مطبّقاً هنا، والقراءة التالية من الحساب تعيد ما فيه.
+    const next = { ...prefs, theme };
+    setPrefs(next);
+    applyAppearance(next);
+    api.setTheme(theme).catch(() => {});
+  };
+
+  return [prefs, setTheme];
+}
+
+/** المنصات في الشريط من المركز. إن تعذّر الطلب يُرسم الشريط بأوّله وآخره. */
+function useRail() {
+  const [rail, setRail] = useState({ platforms: [], currentId: null });
+  useEffect(() => {
+    api.rail()
+      .then((res) => setRail({ platforms: res.platforms || [], currentId: res.currentId }))
+      .catch(() => {});
+  }, []);
+  return rail;
+}
+
 function ShellBody({ children, user, center, onLogout, isAdmin }) {
-  const visibleLinks = links.filter((l) => !l.adminOnly || isAdmin);
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const [prefs, setTheme] = useAccountAppearance();
+  const rail = useRail();
+
+  const visible = (item) => !item.adminOnly || isAdmin;
+  const withActive = (item) => ({ ...item, active: isActive(item.href, pathname) });
+
+  const home = withActive(HOME);
+  const sections = SECTIONS.filter(visible).map(withActive);
+  const system = SYSTEM.filter(visible).map(withActive);
+  const current = [home, ...sections, ...system].find((i) => i.active);
+
+  const settingsHref = '/settings';
 
   return (
     <>
       <CloseDrawerOnNavigate />
-      <ShellBackdrop />
 
-      {/* كان الشريط يختفي دون md ويحلّ محلّه شريطٌ أفقي من الأيقونات وحدها
-          في صدر المحتوى: تسع أيقونات بلا نصّ تُمرَّر أفقياً، فلا يُعرف
-          القسم إلا بحفظ شكله. صار درجاً يحمل الأسماء كاملةً. */}
-      <Sidebar>
-        <SidebarHeader>
-          <div>
-            <div className="naf-sidebar-brand-name">ناف القانونية</div>
-            <div className="naf-sidebar-brand-sub">المحاسب الذكي</div>
-          </div>
-        </SidebarHeader>
+      <Rail
+        homeHref={center ? `${center.replace(/\/+$/, '')}/` : null}
+        platforms={rail.platforms}
+        currentId={rail.currentId ?? undefined}
+        mark={<NafLogo variant="mark" onSurface="deep" className="h-8" />}
+      >
+        <RailItem
+          href={settingsHref}
+          label="الإعدادات"
+          current={pathname === settingsHref}
+          icon={<Settings size={24} aria-hidden="true" />}
+          onClick={(e) => {
+            e.preventDefault();
+            navigate(settingsHref);
+          }}
+        />
+      </Rail>
 
-        <SidebarNav>
-          {visibleLinks.map((l) => (
-            <NavLink
-              key={l.to}
-              to={l.to}
-              end={l.end}
-              className={({ isActive }) => navLinkClassName(isActive)}
-            >
-              <l.Icon size={24} aria-hidden="true" />
-              <span>{l.label}</span>
-            </NavLink>
-          ))}
-        </SidebarNav>
-
-        <SidebarFooter>
-          مدعوم بالذكاء الاصطناعي · <bdi>Claude &amp; Wafeq</bdi>
-        </SidebarFooter>
-      </Sidebar>
+      <SectionPanel
+        title={PLATFORM_TITLE}
+        subtitle={PLATFORM_SUBTITLE}
+        home={home}
+        sections={sections}
+        groups={{ system }}
+        renderLink={(item, props) => (
+          <NavLink to={item.href} end={item.href === '/'} className={props.className} aria-current={props['aria-current']}>
+            {props.children}
+          </NavLink>
+        )}
+      />
 
       <AppMain>
         <AppHeader>
           <HeaderStart>
             <MenuButton />
-            <span className="naf-crumb is-current">
-              <bdi>{fmtDate(new Date())}</bdi>
-            </span>
+            <PanelToggle />
+            <Breadcrumbs
+              items={[
+                { label: PLATFORM_TITLE, href: '/' },
+                ...(current ? [{ label: current.label }] : []),
+              ]}
+            />
           </HeaderStart>
           <HeaderEnd>
-            {/* الخروج داخل قائمة الحساب لا زرّاً ظاهراً بجوار مُبدِّل
-                المظهر: زرّان ومُبدِّل ثلاثيّ في ترويسة 375 بكسل يتزاحمون،
-                وإنهاء الجلسة لا رجعة فيه فلا يُترك تحت نقرة سهو. */}
-            {/* الاسم كما هو ولو كان فارغاً — البديل في المكوّن المسجَّل.
-                كان البريد يحلّ محلّ الاسم الغائب، والبريد معرّف دخول
-                لا يُخاطَب به أحد. */}
-            {/* «كل المنصات» قبل قائمة الحساب مباشرةً: الطريق إلى شبكة
-                المنصات في المركز. العنوان من الخادم، وبلا مركز لا يُعرض. */}
-            <PlatformsLink href={center ? `${center.replace(/\/+$/, '')}/` : null} />
+            {/* الاسم كما هو ولو كان فارغاً — البديل في المكوّن المسجَّل. */}
             <AccountMenu
               name={user?.name}
               email={user?.email}
-              appearance={<ThemeToggle />}
+              role={ROLE_LABELS[user?.role]}
+              theme={prefs.theme}
+              onThemeChange={setTheme}
               onLogout={onLogout}
             />
           </HeaderEnd>
