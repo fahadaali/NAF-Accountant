@@ -1,10 +1,11 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api } from '../lib/api.js';
-import { RefreshCw, CircleAlert, CircleCheck, Info } from 'lucide-react';
+import { RefreshCw, CircleAlert, CircleCheck, CircleHelp, Info } from 'lucide-react';
 import { fmtDateTime, fmtNumber } from '../lib/format.js';
 import { Alert, AlertDescription } from '../naf/ui/alert.jsx';
 import { Button } from '../naf/ui/button.jsx';
 import { Card } from '../naf/ui/card.jsx';
+import { PageHeader } from '../naf/ui/page-header.jsx';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../naf/ui/table.jsx';
 import { Badge } from '../naf/ui/badge.jsx';
 
@@ -14,6 +15,10 @@ const STATUS_META = {
   error: { label: 'فشل', variant: 'destructive', Icon: CircleAlert },
   info: { label: 'معلومة', variant: 'info', Icon: Info },
 };
+
+/* حالةٌ لا يعرفها هذا الجدول تُعرض «غير معروف» (naf-terms.md «حالات عامة»)
+   لا «معلومة»: إسقاطها إلى «معلومة» كان يُخفي حالةً لم تُسجَّل. */
+const UNKNOWN_STATUS = { label: 'غير معروف', variant: 'default', Icon: CircleHelp };
 
 const ACTION_AR = {
   transcribe: 'تفريغ صوتي',
@@ -36,6 +41,11 @@ const ACTION_AR = {
   telegram_webhook: 'ويبهوك تليجرام',
   telegram_notify: 'إشعار تليجرام',
   duplicate_webhook_skipped: 'تجاهل رسالة مكرّرة',
+  album_merged: 'دمج صور الرسالة',
+  extraction_check: 'فحص القيم المستخرجة',
+  telegram_callback: 'اختيار في تليجرام',
+  telegram_edited_message: 'تعديل رسالة في تليجرام',
+  wafeq_status_sync: 'مزامنة الحالة من وافق',
 };
 
 export default function Logs() {
@@ -66,12 +76,10 @@ export default function Logs() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h2 className="text-2xl font-bold text-foreground">سجلّ النظام</h2>
-          <p className="text-muted-foreground mt-1">تتبّع العمليات والأخطاء لتشخيص المشاكل</p>
-        </div>
-        <div className="flex items-center gap-2">
+      <PageHeader
+        title="سجلّ النظام"
+        description="تتبّع العمليات والأخطاء"
+        actions={<>
           <Button
             variant={onlyErrors ? 'destructive' : 'ghost'}
             onClick={() => setOnlyErrors((v) => !v)}
@@ -81,14 +89,14 @@ export default function Logs() {
             <CircleAlert size={20} aria-hidden="true" /> الأخطاء فقط (<bdi>{fmtNumber(errorCount)}</bdi>)
           </Button>
           <Button variant="ghost" onClick={load}><RefreshCw size={20} aria-hidden="true" /> تحديث</Button>
-        </div>
-      </div>
+        </>}
+      />
 
       {error && <Alert variant="destructive"><CircleAlert /><AlertDescription>{error}</AlertDescription></Alert>}
 
       <Card className="p-6">
         {loading ? (
-          <p className="text-muted-foreground text-center py-8">جارٍ التحميل…</p>
+          <p className="text-muted-foreground text-center py-8">جارٍ التحميل</p>
         ) : shown.length === 0 ? (
           <p className="text-muted-foreground text-center py-8">السجلّ فارغ. تظهر هنا أحداث النظام أولاً بأول.</p>
         ) : (
@@ -110,11 +118,12 @@ export default function Logs() {
                     </TableCell>
                     {/* العنوان قد يخلط العربية بصيغة لاتينية (حفظ ملف PDF) فيُعزل اتجاهياً */}
                     <TableCell className="text-foreground">
-                      <bdi>{ACTION_AR[l.action] || l.action}</bdi>
+                      {/* المفتاح اللاتيني لا يظهر للقارئ (naf-terms.md «أحداث سجلّ النظام»). */}
+                      <bdi>{ACTION_AR[l.action] || 'غير معروف'}</bdi>
                     </TableCell>
                     <TableCell>
                       {(() => {
-                        const st = STATUS_META[l.status] || STATUS_META.info;
+                        const st = STATUS_META[l.status] || UNKNOWN_STATUS;
                         return (
                           <Badge variant={st.variant}>
                             <st.Icon size={16} aria-hidden="true" /> {st.label}

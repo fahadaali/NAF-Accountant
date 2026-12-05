@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { fmtNumber } from '../lib/format.js';
-import { RefreshCw, LoaderCircle, CircleAlert, CircleCheck, CircleSlash } from 'lucide-react';
+import { RefreshCw, CircleAlert, CircleCheck, CircleSlash } from 'lucide-react';
 import { Alert, AlertDescription } from '../naf/ui/alert.jsx';
 import { Button } from '../naf/ui/button.jsx';
 import { Input } from '../naf/ui/input.jsx';
 import { Card } from '../naf/ui/card.jsx';
+import { PageHeader } from '../naf/ui/page-header.jsx';
+import { Spinner } from '../naf/ui/spinner.jsx';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../naf/ui/table.jsx';
 import { Badge } from '../naf/ui/badge.jsx';
 import { Select } from '../naf/ui/select.jsx';
@@ -71,7 +73,8 @@ export default function Accounts({ isAdmin }) {
     try {
       const r = await api.syncAccounts();
       // العدد داخل bdi ومن formatNumber — لا رقم خام في جملة عربية
-      setMsg(<>تمت مزامنة <bdi>{fmtNumber(r.synced)}</bdi> حساباً من وافق.</>);
+      // naf-terms.md «محاسب ناف — نصوص الواجهة»: «تمت المزامنة» ثم سطر العدد.
+      setMsg(<>تمت المزامنة<br />عدد الحسابات: <bdi>{fmtNumber(r.synced)}</bdi></>);
       load();
     } catch (e) {
       setError(e.message);
@@ -82,20 +85,19 @@ export default function Accounts({ isAdmin }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold text-foreground">شجرة الحسابات</h2>
-          {/* «دليل الحسابات» ممنوعة في naf-terms.md — المعتمد «شجرة الحسابات» */}
-          <p className="text-muted-foreground mt-1">الحسابات المعتمدة في توجيه القيود المحاسبية</p>
-        </div>
-        {isAdmin && (
+      {/* «دليل الحسابات» ممنوعة في naf-terms.md — المعتمد «شجرة الحسابات».
+          و«المستعملة» لا «المعتمدة»: «معتمد» حالةٌ مسجّلة لما أقرّه مراجع. */}
+      <PageHeader
+        title="شجرة الحسابات"
+        description="الحسابات المستعملة في توجيه القيود المحاسبية"
+        actions={isAdmin ? (
           <Button onClick={sync} disabled={syncing}>
             {syncing
-              ? <><LoaderCircle size={20} className="animate-spin" aria-hidden="true" /> جارٍ المزامنة</>
+              ? <><Spinner /> جارٍ المزامنة</>
               : <><RefreshCw size={20} aria-hidden="true" /> مزامنة من وافق</>}
           </Button>
-        )}
-      </div>
+        ) : null}
+      />
 
       {error && <Alert variant="destructive"><CircleAlert /><AlertDescription>{error}</AlertDescription></Alert>}
       {msg && <Alert variant="success"><CircleCheck /><AlertDescription>{msg}</AlertDescription></Alert>}
@@ -153,9 +155,9 @@ export default function Accounts({ isAdmin }) {
                   <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>الرمز</TableHead>
+                <TableHead>رمز الحساب</TableHead>
                 <TableHead>اسم الحساب</TableHead>
-                <TableHead>النوع</TableHead>
+                <TableHead>نوع الحساب</TableHead>
                 <TableHead>معرّف وافق</TableHead>
                 <TableHead>الحالة</TableHead>
               </TableRow>
@@ -165,7 +167,7 @@ export default function Accounts({ isAdmin }) {
                 const t = TYPE_LABELS[a.account_type] || { label: a.account_type };
                 return (
                   <TableRow key={a.id}>
-                    <TableCell className="font-mono text-foreground tabular-nums"><bdi>{a.account_code}</bdi></TableCell>
+                    <TableCell className="text-foreground tabular-nums"><bdi>{a.account_code}</bdi></TableCell>
                     <TableCell className="text-foreground font-semibold">{a.account_name}</TableCell>
                     <TableCell>
                       <Badge variant="outline">{t.label}</Badge>

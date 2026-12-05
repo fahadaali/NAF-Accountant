@@ -143,7 +143,6 @@ function ShellBody({ children, user, center, onLogout, isAdmin }) {
         <RailItem
           href={settingsHref}
           label="الإعدادات"
-          current={pathname === settingsHref}
           icon={<Settings size={24} aria-hidden="true" />}
           onClick={(e) => {
             e.preventDefault();

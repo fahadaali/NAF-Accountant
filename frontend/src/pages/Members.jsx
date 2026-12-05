@@ -6,6 +6,7 @@ import { Alert, AlertDescription } from '../naf/ui/alert.jsx';
 import { Badge } from '../naf/ui/badge.jsx';
 import { Button } from '../naf/ui/button.jsx';
 import { Card } from '../naf/ui/card.jsx';
+import { PageHeader } from '../naf/ui/page-header.jsx';
 import { Input } from '../naf/ui/input.jsx';
 import { Select } from '../naf/ui/select.jsx';
 import TelegramChats from '../components/TelegramChats.jsx';
@@ -115,12 +116,10 @@ export default function Members() {
         </DialogContent>
       </Dialog>
 
-      <div>
-        <h2 className="text-2xl font-bold text-foreground">المستخدمون والصلاحيات</h2>
-        <p className="text-muted-foreground mt-1">
-          العضوية تأتي من نظام الدخول الموحّد، والصلاحية تُقرّر هنا
-        </p>
-      </div>
+      <PageHeader
+        title="المستخدمون والصلاحيات"
+        description="العضوية تأتي من نظام الدخول الموحّد، والصلاحية تُقرّر هنا"
+      />
 
       {error && (
         <Alert variant="destructive"><CircleAlert /><AlertDescription>{error}</AlertDescription></Alert>

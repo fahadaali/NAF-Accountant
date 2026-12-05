@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import StatusBadge from '../components/StatusBadge.jsx';
 import SourceIcon from '../components/SourceIcon.jsx';
-import { Sigma, CircleCheck, Bot, CircleAlert } from 'lucide-react';
+import { CircleAlert } from 'lucide-react';
 import { fmtDateTime, fmtNumber } from '../lib/format.js';
 import { Alert, AlertDescription } from '../naf/ui/alert.jsx';
 import { Card } from '../naf/ui/card.jsx';
+import { PageHeader } from '../naf/ui/page-header.jsx';
+import { StatCard } from '../naf/ui/stat-card.jsx';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../naf/ui/table.jsx';
 
 // الأيقونات من naf-icons.md، والخلفية والنصّ من --*-soft و --*-strong
@@ -16,11 +18,13 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '.
 // وأيقونة posted هي CircleCheck لا FilePen: naf-terms.md يسجّل
 // `posted | مُرحّلة | CircleCheck`، و FilePen مسجّلة لـ«مسودة». كانت
 // أيقونة المسودة باقية بعد تصحيح التسمية من «مسودات في وافق».
+// عناوين بطاقات العدّ من naf-terms.md «عناوين بطاقات العدّ». والبطاقة من
+// السجلّ (StatCard) تملك مقاساتها؛ الأولى مرفوعة كما في معاينة /shell.
 const STAT_CARDS = [
-  { key: 'total', label: 'إجمالي العمليات', Icon: Sigma, color: 'bg-primary-soft text-primary-strong' },
-  { key: 'postedToWafeq', label: 'مُرحّلة إلى وافق', Icon: CircleCheck, color: 'bg-success-soft text-success-strong' },
-  { key: 'analyzed', label: 'قيد التحليل', Icon: Bot, color: 'bg-warning-soft text-warning-strong' },
-  { key: 'failed', label: 'العمليات التي فشلت', Icon: CircleAlert, color: 'bg-destructive-soft text-destructive-strong' },
+  { key: 'total', label: 'إجمالي العمليات', featured: true },
+  { key: 'postedToWafeq', label: 'مُرحّلة إلى وافق' },
+  { key: 'analyzed', label: 'قيد التحليل' },
+  { key: 'failed', label: 'العمليات التي فشلت' },
 ];
 
 export default function Dashboard() {
@@ -51,14 +55,11 @@ export default function Dashboard() {
     return stats.byStatus?.find((r) => r.status === key)?.count || 0;
   };
 
-  if (loading) return <p className="text-muted-foreground">جارٍ التحميل…</p>;
+  if (loading) return <p className="text-muted-foreground">جارٍ التحميل</p>;
 
   return (
     <div className="space-y-8">
-      <div>
-        <h2 className="text-2xl font-bold text-foreground">لوحة التحكم</h2>
-        <p className="text-muted-foreground mt-1">نظرة عامة على العمليات المحاسبية الآلية</p>
-      </div>
+      <PageHeader title="لوحة التحكم" description="نظرة عامة على العمليات المحاسبية الآلية" />
 
       {error && (
         <Alert variant="destructive">
@@ -70,17 +71,9 @@ export default function Dashboard() {
       )}
 
       {/* البطاقات الإحصائية */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {STAT_CARDS.map((c) => (
-          <Card key={c.key} className="p-6 flex items-center gap-4">
-            <div className={`w-14 h-14 rounded-xl flex items-center justify-center ${c.color}`}>
-              <c.Icon size={24} aria-hidden="true" />
-            </div>
-            <div>
-              <div className="text-3xl font-bold text-foreground tabular-nums"><bdi>{fmtNumber(countFor(c.key))}</bdi></div>
-              <div className="text-muted-foreground text-sm">{c.label}</div>
-            </div>
-          </Card>
+          <StatCard key={c.key} label={c.label} value={fmtNumber(countFor(c.key))} featured={c.featured} />
         ))}
       </div>
 
