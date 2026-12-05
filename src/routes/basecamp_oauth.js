@@ -12,6 +12,9 @@
 // ============================================================================
 
 import { Hono } from 'hono';
+// أيقونة صفحةٍ يرسمها الخادم بلا React: من lucide-static بالاسم، مثبّتاً على
+// إصدار lucide-react نفسه (naf-icons.md «صفحةٌ يولّدها الخادم بلا React»).
+import { TriangleAlert } from 'lucide-static';
 
 const oauth = new Hono();
 
@@ -69,7 +72,7 @@ oauth.get('/basecamp/callback', async (c) => {
 
   const res = await fetch(
     `https://launchpad.37signals.com/authorization/token?${params.toString()}`,
-    { method: 'POST', headers: { 'User-Agent': 'NAF Accountant (fahad2ao@gmail.com)' } }
+    { method: 'POST', headers: { 'User-Agent': 'NAF Accountant' } }
   );
 
   const data = await res.json().catch(() => ({}));
@@ -90,6 +93,12 @@ oauth.get('/basecamp/callback', async (c) => {
   // اسمها يحمل بصمة تتغيّر مع كل بناء، فلا يصحّ تثبيتها.
   const styleHref = await appStylesheetHref(c);
 
+  // «تحذير» = TriangleAlert في naf-icons.md. المقاس 20 (داخل نصّ تنبيه) والصنف من الثيم.
+  const warningIcon = TriangleAlert
+    .replace('class="lucide lucide-triangle-alert"', 'class="lucide lucide-triangle-alert shrink-0 mt-1 text-warning-strong" aria-hidden="true"')
+    .replace('width="24"', 'width="20"')
+    .replace('height="24"', 'height="20"');
+
   // نعرض التوكنين ليُحفظا يدوياً كـ Secrets. لا نخزّنهما في مكان عام.
   const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -107,20 +116,14 @@ oauth.get('/basecamp/callback', async (c) => {
 
     <label for="bc-token" class="block font-semibold mb-2">BASECAMP_TOKEN (توكن الوصول — يُستخدم مباشرة)</label>
     <input id="bc-token" readonly onclick="this.select()" value="${accessToken}"
-      class="w-full mb-6 border border-border rounded-md px-4 py-3 bg-muted font-mono text-sm" dir="ltr">
+      class="w-full mb-6 border border-border rounded-sm px-4 py-3 bg-muted text-sm tabular-nums" dir="ltr">
 
     <label for="bc-refresh" class="block font-semibold mb-2">BASECAMP_REFRESH_TOKEN (للتجديد التلقائي كل أسبوعين)</label>
     <input id="bc-refresh" readonly onclick="this.select()" value="${refreshToken}"
-      class="w-full mb-6 border border-border rounded-md px-4 py-3 bg-muted font-mono text-sm" dir="ltr">
+      class="w-full mb-6 border border-border rounded-sm px-4 py-3 bg-muted text-sm tabular-nums" dir="ltr">
 
     <div class="flex items-start gap-3 border border-warning/30 bg-warning-soft rounded-lg p-4 text-sm">
-      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
-           fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-           stroke-linejoin="round" aria-hidden="true"
-           class="shrink-0 mt-0.5 text-warning-strong">
-        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/>
-        <path d="M12 9v4"/><path d="M12 17h.01"/>
-      </svg>
+      ${warningIcon}
       <div>
         <b>تحذير</b> — اضغط على الحقل لتحديده ثم انسخه. بعد حفظ القيمتين، يُفضّل
         تعطيل مسار <b>/api/basecamp/*</b>. توكن الوصول صالح أسبوعين ويُجدَّد

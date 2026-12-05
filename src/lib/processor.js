@@ -128,7 +128,7 @@ async function markControlReply(env, txId, action) {
 function targetLabel(t) {
   return `${describeType(t.result.type)} — ${t.result.summary || ''}${
     t.result.contact_name ? ` (${t.result.contact_name})` : ''
-  }\n🧾 ${t.wafeqId}`;
+  }\nالمرجع في وافق: ${iso(t.wafeqId)}`;
 }
 
 /**
@@ -202,7 +202,7 @@ function exchangeLine(result, cur, total) {
   if (!base || cur === base) return '';
   const rate = Number(result.exchange_rate) || 1;
   return (
-    `💱 سعر الصرف: ${iso(rate)} — يعادل ${formatMoney(toBaseAmount(total, rate), base)}\n`
+    `سعر الصرف: ${iso(rate)} — يعادل ${formatMoney(toBaseAmount(total, rate), base)}\n`
   );
 }
 
@@ -220,11 +220,11 @@ function confirmManualJournal(result, wafeqId, cur) {
   const total = entries.reduce((s, e) => s + Number(e.debit || 0), 0);
   return (
     `✅ <b>تم إنشاء قيد محاسبي في وافق</b>\n\n` +
-    `📅 التاريخ: ${iso(result.date)}\n${lines}\n\n` +
-    `💰 الإجمالي: ${formatMoney(total, cur)}\n` +
+    `التاريخ: ${iso(result.date)}\n${lines}\n\n` +
+    `الإجمالي: ${formatMoney(total, cur)}\n` +
     exchangeLine(result, cur, total) +
-    `🧾 المرجع: ${wafeqId ? iso(wafeqId) : 'غير متوفر'}\n\n` +
-    `ℹ️ ملاحظة: القيود اليدوية تُرحّل مباشرة في وافق (لا تدعم المسودة عبر الـ API).`
+    `المرجع في وافق: ${wafeqId ? iso(wafeqId) : 'غير متوفر'}\n\n` +
+    `ملاحظة: القيود اليدوية تُرحّل مباشرة في وافق (لا تدعم المسودة عبر الـ API).`
   );
 }
 
@@ -253,31 +253,33 @@ function vatSection(sub, requestedVat, appliedVat, cur, rateVar = 'VAT_TAX_RATE_
     return {
       total,
       lines:
-        `💰 قبل الضريبة: ${formatMoney(sub, cur)}\n` +
-        `➕ ضريبة ${iso(appliedVat + '%')}: ${formatMoney(vat, cur)}\n` +
-        `💵 الإجمالي: ${formatMoney(total, cur)}\n`,
+        `قبل الضريبة: ${formatMoney(sub, cur)}\n` +
+        `الضريبة بنسبة ${iso(appliedVat + '%')}: ${formatMoney(vat, cur)}\n` +
+        `الإجمالي: ${formatMoney(total, cur)}\n`,
     };
   }
   if (requestedVat > 0) {
     return {
       total: sub,
       lines:
-        `💰 الإجمالي: ${formatMoney(sub, cur)} (بدون ضريبة)\n` +
-        `⚠️ لم تُطبَّق ضريبة ${iso(requestedVat + '%')}: معرّف الضريبة ` +
-        `<code>${rateVar}</code> غير مضبوط. أضِفه في إعدادات Cloudflare ` +
+        `الإجمالي: ${formatMoney(sub, cur)}\n` +
+        // «لم تُطبَّق الضريبة» لا «بدون ضريبة» ولا «معفاة» (naf-terms.md
+        // «المعاملة الضريبية»): نقصٌ في التهيئة لا حكمٌ ضريبي.
+        `لم تُطبَّق الضريبة (${iso(requestedVat + '%')}): لا معرّف ضريبة في الإعدادات ` +
+        `<code>${rateVar}</code>. أضِفه في إعدادات Cloudflare ` +
         `ثم عدّل المستند في وافق.\n`,
     };
   }
-  return { total: sub, lines: `💰 الإجمالي: ${formatMoney(sub, cur)} (بدون ضريبة)\n` };
+  return { total: sub, lines: `الإجمالي: ${formatMoney(sub, cur)}\nنسبة الضريبة: ${iso('0%')}\n` };
 }
 
 /** سطور ما قُرئ من الفاتورة نفسها: رقمها والرقم الضريبي لمُصدرها. */
 function documentRefLines(result) {
   let out = '';
   const number = supplierNumber(result);
-  if (number) out += `🔢 رقم الفاتورة: ${iso(number)}\n`;
+  if (number) out += `رقم الفاتورة: ${iso(number)}\n`;
   const vatNo = String(result.supplier_vat_number || '').trim();
-  if (vatNo) out += `🏷️ الرقم الضريبي: ${iso(vatNo)}\n`;
+  if (vatNo) out += `الرقم الضريبي: ${iso(vatNo)}\n`;
   return out;
 }
 
@@ -295,14 +297,14 @@ function confirmBill(result, wafeqId, cur, appliedVat = 0) {
     'VAT_PURCHASE_TAX_RATE_ID'
   );
   return (
-    `✅ <b>تم إنشاء فاتورة مشتريات (مسودة) في وافق</b>\n\n` +
-    `📅 التاريخ: ${iso(result.date)}\n🏢 المورّد: ${result.contact_name || 'غير محدّد'}\n` +
+    `✅ <b>تم إنشاء فاتورة مشتريات مسودةً في وافق</b>\n\n` +
+    `التاريخ: ${iso(result.date)}\nالمورّد: ${result.contact_name ? iso(result.contact_name) : 'غير محدّد'}\n` +
     documentRefLines(result) +
     `${lines}\n\n` +
     vat.lines +
     exchangeLine(result, cur, vat.total) +
-    `🧾 رقم المسودة: ${wafeqId ? iso(wafeqId) : 'غير متوفر'}\n\n` +
-    `⚠️ فاتورة <b>مسودة</b> تتطلب مراجعتك واعتمادك في وافق.`
+    `رقم المسودة: ${wafeqId ? iso(wafeqId) : 'غير متوفر'}\n\n` +
+    `الفاتورة <b>مسودة</b> وتتطلب مراجعتك واعتمادك في وافق.`
   );
 }
 
@@ -314,12 +316,12 @@ function confirmInvoice(result, wafeqId, cur, appliedVat = 0) {
     .map((li) => `• ${li.account_name} — ${formatMoney(li.amount, cur)}`)
     .join('\n');
   return (
-    `✅ <b>تم إنشاء فاتورة مبيعات (مسودة) في وافق</b>\n\n` +
-    `📅 التاريخ: ${iso(result.date)}\n👤 العميل: ${result.contact_name ? iso(result.contact_name) : 'غير محدّد'}\n${lines}\n\n` +
+    `✅ <b>تم إنشاء فاتورة مبيعات مسودةً في وافق</b>\n\n` +
+    `التاريخ: ${iso(result.date)}\nالعميل: ${result.contact_name ? iso(result.contact_name) : 'غير محدّد'}\n${lines}\n\n` +
     vat.lines +
     exchangeLine(result, cur, vat.total) +
-    `🧾 رقم المسودة: ${wafeqId ? iso(wafeqId) : 'غير متوفر'}\n\n` +
-    `⚠️ فاتورة <b>مسودة</b> تتطلب مراجعتك واعتمادك في وافق.`
+    `رقم المسودة: ${wafeqId ? iso(wafeqId) : 'غير متوفر'}\n\n` +
+    `الفاتورة <b>مسودة</b> وتتطلب مراجعتك واعتمادك في وافق.`
   );
 }
 
@@ -453,7 +455,7 @@ async function finalizeAndPost(env, ctx) {
         errorDetails: `upload failed: ${e.message}`,
       });
       attachmentWarning =
-        `\n\n📎 <b>لم يُرفق الملف</b> — تعذّر رفعه إلى وافق (${e.message}).` +
+        `\n\n<b>لم يُرفق الملف</b> — تعذّر رفعه إلى وافق (${e.message}).` +
         `\nالملف محفوظ في اللوحة، أرفقه يدوياً بالمستند.`;
     }
   }
@@ -479,7 +481,7 @@ async function finalizeAndPost(env, ctx) {
     posted = await postToWafeq(env, result, accounts, ref, [], contactId);
     attachmentIds.length = 0;
     attachmentWarning =
-      `\n\n📎 <b>لم يُرفق الملف</b> — رفضت وافق المستند حين حمل مرفقاً، فأُنشئ بدونه.` +
+      `\n\n<b>لم يُرفق الملف</b> — رفضت وافق المستند حين حمل مرفقاً، فأُنشئ بدونه.` +
       `\nالملف محفوظ في اللوحة، أرفقه يدوياً.`;
   }
   const { wafeqId, raw, confirm } = posted;
@@ -495,7 +497,7 @@ async function finalizeAndPost(env, ctx) {
     });
     if (state === 'dropped') {
       attachmentWarning =
-        `\n\n📎 <b>لم يُرفق الملف</b> — رُفع إلى وافق لكن المستند أُنشئ بلا مرفق.` +
+        `\n\n<b>لم يُرفق الملف</b> — رُفع إلى وافق لكن المستند أُنشئ بلا مرفق.` +
         `\nأرفقه يدوياً، وأبلغ الدعم بهذا الرقم: ${iso(attachmentIds[0])}`;
     }
   }
@@ -515,7 +517,10 @@ async function finalizeAndPost(env, ctx) {
   // في قناة التبليغ لا في المحاسبة، فلا يُصعَّد: تصعيده يُدخل المعالج مسار
   // الخطأ فيسم عمليةً ناجحة بأنها فاشلة، ويبقى قيدها في وافق بلا مقابل هنا.
   try {
-    await sendTelegramMessage(env, chatId, (prefix || '') + confirm + attachmentWarning, {
+    // إيموجي واحدٌ في الرسالة، في أوّل سطرها الأوّل (CLAUDE.md §٣): إن سبقت
+    // التأكيدَ مقدّمةٌ بإيموجيها سقط إيموجي التأكيد.
+    const body = prefix ? confirm.replace(/^(?:✅|❌|⚠️|❓|💡)\s*/u, '') : confirm;
+    await sendTelegramMessage(env, chatId, (prefix || '') + body + attachmentWarning, {
       replyMarkup: postedKeyboard(txId),
     });
   } catch (e) {
@@ -555,7 +560,7 @@ async function performEdit(env, { txId, chatId, messageId, chosen, instruction }
         : `لا أعرف سعر صرف ${currencyNameAr(edited.currency)} (${iso(edited.currency)}). ` +
           `أعد الطلب ذاكراً السعر — مثال: «خلّها بالدولار بسعر ${iso('3.75')}».`;
     await updateTransaction(env.DB, txId, { status: 'failed', errorMessage: why });
-    await sendTelegramMessage(env, chatId, `⚠️ ${why}`);
+    await sendTelegramMessage(env, chatId, `❌ ${why}`);
     return;
   }
 
@@ -584,7 +589,7 @@ async function performEdit(env, { txId, chatId, messageId, chosen, instruction }
     await sendTelegramMessage(
       env,
       chatId,
-      `⚠️ تعذّر حذف العملية القديمة من وافق (${e.message}).\nلن أنشئ نسخة جديدة لتجنّب التكرار — عدّلها يدوياً في وافق.`
+      `❌ تعذّر حذف العملية القديمة من وافق (${e.message}).\nلن أنشئ نسخة جديدة لتجنّب التكرار — عدّلها يدوياً في وافق.`
     );
     return;
   }
@@ -612,7 +617,7 @@ async function performEdit(env, { txId, chatId, messageId, chosen, instruction }
       mediaR2Key: chosen.mediaR2Key || null,
       mediaR2Keys: albumKeys.length ? albumKeys : null,
       mediaType: null,
-      prefix: '✏️ <b>تم تعديل العملية</b> (حُذفت النسخة السابقة وأُنشئت محدّثة)\n\n',
+      prefix: '✅ <b>تم تعديل العملية</b> (حُذفت النسخة السابقة وأُنشئت محدّثة)\n\n',
     });
   } catch (e) {
     const msg = e && e.message ? e.message : String(e);
@@ -639,10 +644,11 @@ async function performEdit(env, { txId, chatId, messageId, chosen, instruction }
  * الرسالة محدودة الطول في تليجرام، فنُبقي ما يدلّ ونحذف ما يزحم.
  */
 function formatProbeReport(report) {
-  const mark = (status) => (status === 200 ? '✅' : status === 404 ? '❌' : '⚠️');
+  // الحال بالكلمة: إيموجي واحدٌ في أوّل الرسالة وحده (CLAUDE.md §٣).
+  const mark = (status) => (status === 200 ? 'موجود' : status === 404 ? 'غير موجود' : 'خطأ');
 
   const paths = Object.entries(report.paths || {})
-    .map(([path, r]) => `${mark(r.status)} <code>${path}</code> — ${r.status}`)
+    .map(([path, r]) => `• <code>${path}</code>: ${mark(r.status)} (${r.status})`)
     .join('\n');
 
   const docs = Object.entries(report.documents || {})
@@ -658,11 +664,11 @@ function formatProbeReport(report) {
     .join('\n');
 
   // مسار إجراءٍ يردّ ٤٠٥ على GET موجودٌ ويقبل طريقة أخرى — وهو المرشّح للاعتماد.
-  const actionMark = (status) => (status === 405 ? '✅' : status === 404 ? '❌' : '⚠️');
+  const actionMark = (status) => (status === 405 ? 'موجود' : status === 404 ? 'غير موجود' : 'خطأ');
   const approval = Object.entries(report.approval || {})
     .map(([label, a]) => {
       const actions = Object.entries(a.actions || {})
-        .map(([name, status]) => `${actionMark(status)} <code>${name}/</code> — ${status}`)
+        .map(([name, status]) => `<code>${name}/</code>: ${actionMark(status)} (${status})`)
         .join('\n   ');
       return (
         `• <b>${label}</b>: الحالات الموجودة ${a.statuses?.length ? a.statuses.join('، ') : 'لا شيء'}` +
@@ -672,12 +678,12 @@ function formatProbeReport(report) {
     .join('\n');
 
   return (
-    `🔎 <b>تشخيص واجهة مرفقات وافق</b>\n\n` +
+    `<b>تشخيص واجهة مرفقات وافق</b>\n\n` +
     `<b>المسارات الجذرية</b>\n${paths || 'لا شيء'}\n\n` +
     `<b>حقول المستندات</b>\n${docs || 'لا شيء'}\n\n` +
     `<b>اعتماد المسودات</b> (قراءة فقط — لم يُعتمد شيء)\n${approval || 'لا شيء'}\n` +
-    `في هذا القسم: ✅ موجود (يردّ ${iso('405')} على القراءة) · ❌ غير موجود\n\n` +
-    `✅ موجود · ❌ غير موجود · ⚠️ صلاحية أو خطأ آخر`
+    `في هذا القسم «موجود» يعني أنه يردّ ${iso('405')} على القراءة.\n\n` +
+    `«خطأ»: صلاحية أو خطأ آخر.`
   );
 }
 
@@ -689,7 +695,8 @@ function formatProbeReport(report) {
  * ولم يصلني الرد أم المنصة متوقفة؟» له هنا جوابٌ واحد لا يحتاج تخميناً.
  */
 async function formatHealthReport(env, chatId) {
-  const mark = (ok) => (ok ? '✅' : '❌');
+  // الحال بالكلمة لا بالعلامة: إيموجي واحدٌ في أوّل الرسالة وحده (CLAUDE.md §٣).
+  const mark = () => '•';
 
   let accounts = 0;
   let dbError = null;
@@ -704,10 +711,10 @@ async function formatHealthReport(env, chatId) {
 
   /* كل سطر يقول حاله بالكلمة لا بالعلامة وحدها: العلامة تُقرأ بسرعة، لكن
      قارئ الشاشة ينطقها باسمٍ غير مقصود، ورسالةً منقولةً قد تُجرَّد منها. */
-  const state = (ok, good, bad) => `${mark(ok)} ${ok ? good : bad}`;
+  const state = (ok, good, bad) => `• ${ok ? good : bad}`;
 
   const lines = [
-    `<b>حالة المحاسب الذكي</b> — ${state(report.healthy, 'سليمة', 'تحتاج إصلاحاً')}`,
+    `${report.healthy ? '✅' : '⚠️'} <b>حالة المحاسب الذكي</b>: ${report.healthy ? 'سليمة' : 'تحتاج إصلاحاً'}`,
     '',
     `<b>القناة الواردة</b>`,
     `${mark(!!report.bot)} البوت: ${report.bot ? iso('@' + report.bot) : 'رمز البوت لا يعمل'}`,
@@ -722,7 +729,7 @@ async function formatHealthReport(env, chatId) {
   }
   if (w) {
     lines.push(`${mark(w.pendingUpdateCount === 0)} تحديثات معلّقة: ${iso(w.pendingUpdateCount)}`);
-    if (w.lastErrorMessage) lines.push(`⚠️ آخر خطأ تسليم: ${w.lastErrorMessage}`);
+    if (w.lastErrorMessage) lines.push(`• آخر خطأ تسليم: ${w.lastErrorMessage}`);
   }
   lines.push(`${state(report.secretSet, 'سرّ الويبهوك مضبوط', 'سرّ الويبهوك غير مضبوط')}`);
 
@@ -734,7 +741,7 @@ async function formatHealthReport(env, chatId) {
     state(!!env.CLAUDE_API_KEY, 'مفتاح التحليل مضبوط', 'مفتاح التحليل غير مضبوط'),
     state(!!env.WAFEQ_API_KEY, 'مفتاح وافق مضبوط', 'مفتاح وافق غير مضبوط'),
     '',
-    `🆔 معرّف هذه المحادثة: <code>${chatId}</code>`
+    `معرّف هذه المحادثة: <code>${chatId}</code>`
   );
 
   if (!report.healthy) {
@@ -745,7 +752,7 @@ async function formatHealthReport(env, chatId) {
 }
 
 /** نص المساعدة (يظهر عند /help أو /start أو «مساعدة»). */
-const HELP_TEXT = `🤖 <b>المحاسب الذكي — ناف القانونية</b>
+const HELP_TEXT = `<b>المحاسب الذكي — ناف القانونية</b>
 
 <b>1) تسجيل عملية</b> — أرسل نصاً أو تسجيلاً صوتياً أو صورة فاتورة أو ملف <code>PDF</code>:
 • <code>دفعت 500 ريال إيجار المكتب</code>
@@ -757,7 +764,7 @@ const HELP_TEXT = `🤖 <b>المحاسب الذكي — ناف القانوني
 • صور: <code>JPG</code>، <code>PNG</code>، <code>HEIC</code> (الافتراضية في الآيفون)، <code>WebP</code>، <code>GIF</code>، <code>AVIF</code>، <code>TIFF</code>، <code>BMP</code>.
 • الصيغ التي لا يقرأها المحلّل تُحوَّل تلقائياً، ويُحفظ الأصل كما أرسلته.
 • فاتورة من عدة صفحات؟ أرسل صورها معاً <b>ألبوماً واحداً</b> فتُقرأ فاتورةً واحدة.
-• لأدقّ قراءة أرسل الصورة <b>كملف</b> (📎 ← ملف): تليجرام يضغط الصور العادية.
+• لأدقّ قراءة أرسل الصورة <b>ملفاً</b> من زرّ الإرفاق: تليجرام يضغط الصور العادية.
 • تُطابَق المجاميع المطبوعة بالبنود قبل الترحيل، فإن اختلفت سألتك.
 
 <b>التوجيه التلقائي:</b>
@@ -848,7 +855,8 @@ function photoAttachment(sizes) {
 
 /** نصيحة تُلحق حين تُقرأ صورة مضغوطة قراءةً ناقصة. */
 const SEND_AS_FILE_TIP =
-  '\n\n💡 لدقة أعلى أرسل الفاتورة <b>كملف</b> لا كصورة (📎 ← ملف): تليجرام يضغط الصور فتضيع أرقامها الصغيرة.';
+  // بلا إيموجي: تُلحق برسالةٍ أوّلها «❓»، والإيموجي واحدٌ في الرسالة (CLAUDE.md §٣).
+  '\n\nلدقة أعلى أرسل الفاتورة <b>ملفاً</b> لا صورةً، من زرّ الإرفاق: تليجرام يضغط الصور فتضيع أرقامها الصغيرة.';
 
 /** تصنيف مبدئي لمرفق تليجرام: هل يبدو ملف PDF من نوعه المعلن أو اسمه؟ */
 function looksLikePdf(document) {
@@ -950,13 +958,13 @@ async function handleTelegramMessage(env, message, isEdited = false) {
     } else {
       // الكلمة تأتي في الرسالة التالية.
       await setConversationState(env.DB, chatId, { kind: 'search_query' });
-      await sendTelegramMessage(env, chatId, '🔎 أرسل كلمة البحث: اسم المورّد أو العميل، أو جزءاً من الوصف.');
+      await sendTelegramMessage(env, chatId, '❓ أرسل كلمة البحث: اسم المورّد أو العميل، أو جزءاً من الوصف.');
     }
     return;
   }
   if (commandName === 'new') {
     await clearConversationState(env.DB, chatId);
-    await sendTelegramMessage(env, chatId, '🔄 تم إلغاء أي عملية جارية. أرسل عمليتك الجديدة الآن.');
+    await sendTelegramMessage(env, chatId, '✅ تم إلغاء أي عملية جارية. أرسل عمليتك الجديدة الآن.');
     return;
   }
 
@@ -968,7 +976,7 @@ async function handleTelegramMessage(env, message, isEdited = false) {
       const report = await probeAttachmentApi(env);
       await sendTelegramMessage(env, chatId, formatProbeReport(report));
     } catch (e) {
-      await sendTelegramMessage(env, chatId, `⚠️ تعذّر التشخيص: ${e.message}`);
+      await sendTelegramMessage(env, chatId, `❌ تعذّر التشخيص: ${e.message}`);
     }
     return;
   }
@@ -1003,7 +1011,7 @@ async function handleTelegramMessage(env, message, isEdited = false) {
     await sendTelegramMessage(
       env,
       chatId,
-      'ℹ️ تعديل رسالة سابقة لا يُعالَج. لتصحيح عملية مُرحّلة أرسل التعديل رسالةً ' +
+      '⚠️ تعديل رسالة سابقة لا يُعالَج. لتصحيح عملية مُرحّلة أرسل التعديل رسالةً ' +
         'جديدة — مثل: <code>عدّل المبلغ إلى 600</code>.'
     );
     return;
@@ -1180,7 +1188,7 @@ async function handleTelegramMessage(env, message, isEdited = false) {
     if (finalText && RESET_WORDS.includes(finalText.trim())) {
       await clearConversationState(env.DB, chatId);
       await updateTransaction(env.DB, txId, { status: 'received' });
-      await sendTelegramMessage(env, chatId, '🔄 تم إلغاء أي عملية جارية. أرسل عمليتك الجديدة الآن.');
+      await sendTelegramMessage(env, chatId, '✅ تم إلغاء أي عملية جارية. أرسل عمليتك الجديدة الآن.');
       return;
     }
 
@@ -1202,7 +1210,7 @@ async function handleTelegramMessage(env, message, isEdited = false) {
     if (pendingState && pendingState.kind === 'edit_target') {
       if (!finalText) {
         await markControlReply(env, txId, 'edit_without_text');
-        await sendTelegramMessage(env, chatId, '✏️ أرسل التعديل نصّاً — مثل: <code>عدّل المبلغ إلى 600</code>.');
+        await sendTelegramMessage(env, chatId, '❓ أرسل التعديل نصّاً — مثل: <code>عدّل المبلغ إلى 600</code>.');
         return;
       }
       await clearConversationState(env.DB, chatId);
@@ -1212,7 +1220,7 @@ async function handleTelegramMessage(env, message, isEdited = false) {
           status: 'failed',
           errorMessage: 'العملية المستهدفة لم تعد قائمة',
         });
-        await sendTelegramMessage(env, chatId, '⚠️ العملية لم تعد قائمة — حُذفت أو عُدّلت. افتح /drafts.');
+        await sendTelegramMessage(env, chatId, '❌ العملية لم تعد قائمة — حُذفت أو عُدّلت. افتح /drafts.');
         return;
       }
       await performEdit(env, { txId, chatId, messageId, chosen, instruction: finalText });
@@ -1226,7 +1234,7 @@ async function handleTelegramMessage(env, message, isEdited = false) {
 
       if (!CONFIRM_WORDS.test(answer)) {
         await markControlReply(env, txId, 'cancel_delete');
-        await sendTelegramMessage(env, chatId, '✔️ تم إلغاء الحذف. لم يُحذف شيء.');
+        await sendTelegramMessage(env, chatId, '✅ تم إلغاء الحذف. لم يُحذف شيء.');
         return;
       }
 
@@ -1258,8 +1266,8 @@ async function handleTelegramMessage(env, message, isEdited = false) {
         await sendTelegramMessage(
           env,
           chatId,
-          `🗑️ <b>تم الحذف الجماعي</b>\n\n✅ حُذفت: ${done}` +
-            (failed.length ? `\n⚠️ فشلت: ${failed.length}\n${failed.slice(0, 5).join('\n')}` : '')
+          `${failed.length ? '⚠️' : '✅'} <b>تم الحذف الجماعي</b>\n\nحُذفت: ${iso(done)}` +
+            (failed.length ? `\nفشلت: ${iso(failed.length)}\n${failed.slice(0, 5).join('\n')}` : '')
         );
         return;
       }
@@ -1276,7 +1284,7 @@ async function handleTelegramMessage(env, message, isEdited = false) {
       await sendTelegramMessage(
         env,
         chatId,
-        `🗑️ <b>تم حذف العملية من وافق</b>\n\n${pendingState.label || ''}`
+        `✅ <b>تم حذف العملية من وافق</b>\n\n${pendingState.label || ''}`
       );
       return;
     }
@@ -1296,7 +1304,7 @@ async function handleTelegramMessage(env, message, isEdited = false) {
 
       if (!CONFIRM_WORDS.test(answer)) {
         await markControlReply(env, txId, 'cancel_duplicate');
-        await sendTelegramMessage(env, chatId, '✔️ تم إلغاء الترحيل. لم تُسجّل العملية.');
+        await sendTelegramMessage(env, chatId, '✅ تم إلغاء الترحيل. لم تُسجّل العملية.');
         return;
       }
       const accountsDup = await getActiveAccounts(env.DB);
@@ -1327,7 +1335,7 @@ async function handleTelegramMessage(env, message, isEdited = false) {
 
       if (isNaN(num) || num < 1 || num > options.length) {
         await markControlReply(env, txId, 'invalid_choice');
-        await sendTelegramMessage(env, chatId, '✔️ تم الإلغاء (رقم غير صحيح). أعد المحاولة.');
+        await sendTelegramMessage(env, chatId, '⚠️ تم الإلغاء: الرقم غير صحيح. أعد المحاولة.');
         return;
       }
       const chosen = options[num - 1];
@@ -1373,7 +1381,7 @@ async function handleTelegramMessage(env, message, isEdited = false) {
           const { count, items, partial } = await getWafeqDraftSummary(env);
           if (count === 0) {
             await markControlReply(env, txId, 'no_drafts');
-            await sendTelegramMessage(env, chatId, 'ℹ️ لا قيود مُرحّلة في وافق للحذف.');
+            await sendTelegramMessage(env, chatId, '⚠️ لا قيود مُرحّلة في وافق للحذف.');
             return;
           }
           const preview = items
@@ -1389,12 +1397,12 @@ async function handleTelegramMessage(env, message, isEdited = false) {
           await sendTelegramMessage(
             env,
             chatId,
-            `⚠️ <b>تأكيد حذف جماعي</b>\n\nسيتم حذف <b>${count}</b> مسودة من وافق:\n${preview}` +
-              `${count > 10 ? `\n… و${count - 10} غيرها` : ''}\n\n` +
+            `⚠️ <b>تأكيد حذف جماعي</b>\n\nسيتم حذف <b>${iso(count)}</b> مسودة من وافق:\n${preview}` +
+              `${count > 10 ? `\n… و${iso(count - 10)} غيرها` : ''}\n\n` +
               ((partial || []).length
-                ? `⚠️ بلغ الجلب سقف الصفحات في: ${partial.join('، ')} — قد تبقى مسودات لم تُجلب.\n\n`
+                ? `بلغ الجلب سقف الصفحات في: ${partial.join('، ')} — قد تبقى مسودات لم تُجلب.\n\n`
                 : '') +
-              `⛔ لا رجعة في هذا الإجراء. اكتب «تأكيد» للمتابعة، أو أي شيء آخر للإلغاء.`
+              `لا رجعة في هذا الإجراء. اكتب «تأكيد» للمتابعة، أو أي شيء آخر للإلغاء.`
           );
           return;
         }
@@ -1747,7 +1755,7 @@ async function handleTelegramMessage(env, message, isEdited = false) {
         chatId,
         `⚠️ <b>تحذير: عملية مشابهة اليوم</b>\n\n` +
           `يوجد ${describeType(result.type)} بنفس المبلغ${result.contact_name ? ` ولنفس «${result.contact_name}»` : ''} اليوم:\n` +
-          `• ${dup.summary || ''}\n🧾 ${dup.wafeqId}\n\n` +
+          `• ${dup.summary || ''}\nالمرجع في وافق: ${iso(dup.wafeqId)}\n\n` +
           `هل تريد ترحيلها مع ذلك؟ اكتب «تأكيد» للمتابعة، أو أي شيء آخر للإلغاء.`
       );
       return;
@@ -1755,7 +1763,10 @@ async function handleTelegramMessage(env, message, isEdited = false) {
 
     // ---- الترحيل إلى وافق ----
     // ما لا يمنع الترحيل ويستحق المراجعة (رقم ضريبي بصيغة غريبة) يتقدّم التأكيد.
-    const notes = check.warnings.map((w) => `ℹ️ ${w.message}`).join('\n');
+    // تحذيرٌ واحدٌ في أوّل الرسالة، والملاحظات تحته بلا إيموجي (CLAUDE.md §٣).
+    const notes = check.warnings.length
+      ? `⚠️ ${check.warnings.map((w) => w.message).join('\n')}`
+      : '';
     await finalizeAndPost(env, {
       txId,
       chatId,

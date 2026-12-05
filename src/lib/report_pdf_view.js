@@ -12,7 +12,7 @@
 // بالعارض العام كما في الرسالة — لا يضيع قسم.
 // ============================================================================
 
-import { escapeHtml, formatAmount, formatDate, isolate } from './format.js';
+import { escapeHtml, formatCurrency, formatDate, formatSar, formatUsd, isolate } from './format.js';
 import { renderSection } from './report_render.js';
 import {
   BALANCE_FIELDS,
@@ -47,8 +47,12 @@ function moneyCell(value, currency) {
     return '<td class="num"></td>';
   }
   const neg = Number(value) < 0 ? ' neg' : '';
-  const unit = currency === 'SAR' ? 'ر.س' : escapeHtml(currency);
-  return `<td class="num${neg}"><span dir="ltr">${formatAmount(value)}</span> ${unit}</td>`;
+  // الصيغة من naf-format وحدها (formatSar / formatUsd / formatCurrency)، ثم
+  // يُعزل الرقم بإشارته يساريّاً — لا يُكتب «ر.س» بعد formatAmount يدوياً.
+  const code = String(currency || 'SAR').toUpperCase();
+  const text = code === 'SAR' ? formatSar(value) : code === 'USD' ? formatUsd(value) : formatCurrency(value, code);
+  const html = escapeHtml(text).replace(/^(-?[\d,.]+)/, '<span dir="ltr">$1</span>');
+  return `<td class="num${neg}">${html}</td>`;
 }
 
 const labelCell = (html, depth = 0) => `<td class="lbl d${Math.min(depth, 4)}">${html}</td>`;

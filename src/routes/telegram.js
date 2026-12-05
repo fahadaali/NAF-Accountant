@@ -123,7 +123,7 @@ telegram.post('/telegram-webhook', async (c) => {
       await sendTelegramMessage(
         env,
         chatId,
-        `🚫 <b>هذه المحادثة غير مصرّح لها</b>\n\n` +
+        `❌ <b>هذه المحادثة غير مصرّح لها</b>\n\n` +
           `معرّف محادثتك: <code>${chatId}</code>\n\n` +
           `أرسله إلى مسؤول المنصة ليضيفه من اللوحة (الإعدادات ← محادثات تليجرام).`
       ).catch(() => {});

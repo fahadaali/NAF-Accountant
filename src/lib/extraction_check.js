@@ -23,6 +23,8 @@ function westernDigits(s) {
     .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
 }
 
+import { formatAmount, isolate } from './format.js';
+
 const round2 = (n) => Math.round(Number(n || 0) * 100) / 100;
 
 /** رقمٌ صالح أو null (المطبوع الغائب يبقى غائباً ولا يصير صفراً). */
@@ -56,7 +58,8 @@ function documentLines(result) {
 export function validateExtraction(result, { accounts = [], todayISO = null } = {}) {
   const issues = [];
   const warnings = [];
-  const fmt = (n) => round2(n).toFixed(2);
+  // مبلغٌ في رسالةٍ تصل المستخدم: صيغة naf-format (فاصل آلاف وخانتان) معزولاً.
+  const fmt = (n) => isolate(formatAmount(round2(n)));
 
   // ---- رموز الحسابات ----
   // كان الرمز المجهول يُمرَّر إلى وافق كما هو مكان معرّف الحساب.
@@ -112,7 +115,7 @@ export function validateExtraction(result, { accounts = [], todayISO = null } = 
       issues.push({
         code: 'total',
         message:
-          `البنود ${fmt(sub)} مع ضريبة ${doc.rate}% تعطي ${fmt(sub + vat)}، ` +
+          `البنود ${fmt(sub)} مع ضريبة ${isolate(`${doc.rate}%`)} تعطي ${fmt(sub + vat)}، ` +
           `والإجمالي المطبوع ${fmt(printedTotal)}`,
       });
     }

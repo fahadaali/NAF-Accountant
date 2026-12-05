@@ -21,6 +21,9 @@ https://github.com/fahadaali/naf-ui/releases/tag/v2.17.0
   (src/routes/hub.js)، وسكربت الإقلاع نسخة حرفية من APPEARANCE_BOOT_SCRIPT.
 - الشاشات (د٤) — PageHeader وStatCard وProgress وCheckbox وSpinner بدل المبنيّ
   يدوياً، والمصطلحات المسجّلة حتى v2.17.0، وformatSar وformatUsd وformatCurrency.
+- الرسائل والخادم (د٥) — الإيموجي الخمسة في رسائل تليجرام وبيسكامب، وformatSar
+  وformatMonth في توأم naf-format الخادمي (src/lib/format.js)، وlucide-static
+  1.27.0 في صفحة ربط بيسكامب، وrelease.yml نسخة naf-governance حرفياً.
 
 الرقم يُكتب هنا وحده. لا تكرّره في ترويسات ملفات naf/ — تكراره في
 عشرة مواضع هو نفسه مصدر انحراف.

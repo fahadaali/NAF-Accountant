@@ -34,6 +34,35 @@ export function formatAmount(value) {
   return AMOUNT_FORMAT.format(Number(value || 0));
 }
 
+/**
+ * مبلغ بالريال نصّاً: «12,400.00 ر.س» — لأسطح الرسائل وPDF (CLAUDE.md §٨).
+ * توأم `formatSar` في naf-format: المسافة غير قابلة للكسر فلا ينفصل الرمز عن
+ * رقمه في آخر السطر. غير معزول — العزل عند التركيب.
+ */
+export function formatSar(value) {
+  return `${formatAmount(value)}\u00A0ر.س`;
+}
+
+/** مبلغ بالدولار: «12.40 $» — توأم `formatUsd` في naf-format. */
+export function formatUsd(value) {
+  return `${formatAmount(value)}\u00A0$`;
+}
+
+/** مبلغ بعملةٍ أجنبية غيرهما برمزها الدولي: «12.40 EUR» — توأم `formatCurrency`. */
+export function formatCurrency(value, code) {
+  return `${formatAmount(value)}\u00A0${String(code).toUpperCase()}`;
+}
+
+/**
+ * الشهر والسنة «2026/07» — توأم `formatMonth` في naf-format. أسماء الأشهر ليست
+ * صيغة معتمدة لعرض قيمة تاريخ (naf-terms.md §٥)، ومنها فترة التقرير.
+ * @param {number} year
+ * @param {number} monthIndex من 0 إلى 11
+ */
+export function formatMonth(year, monthIndex) {
+  return `${year}/${String(monthIndex + 1).padStart(2, '0')}`;
+}
+
 /** رقم غير ماليّ (عدد، نسبة) بفاصلة آلاف. */
 export function formatNumber(value) {
   return NUMBER_FORMAT.format(Number(value || 0));
@@ -47,12 +76,6 @@ export function formatDate(value) {
   const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T\s]|$)/.exec(String(value || '').trim());
   return m ? `${m[1]}/${m[2]}/${m[3]}` : null;
 }
-
-/** أسماء الأشهر الميلادية — لعناوين الفترات وأعمدة التقارير. */
-export const AR_MONTHS = [
-  'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
-  'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
-];
 
 /** قيمة رقمية نصّاً — وافق تُرجع الأعشار سلاسل ("1234.00") لا أرقاماً. */
 export function asNumber(value) {

@@ -53,7 +53,7 @@ test('كل مبلغ يظهر كما ورد، بصيغة المبالغ المس�
   const html = build([
     { title: 'الأرباح والخسائر', data: { results: [{ account_name: 'أتعاب', amount: '120000.5' }] } },
   ]);
-  assert.match(html, /120,000\.50 ر\.س/);
+  assert.match(html, /120,000\.50\u00A0ر\.س/);
   // رمز U+20C1 للواجهات وحدها — بيسكامب لا يحمّل خطّه.
   assert.ok(!html.includes('⃁'), 'لا رمز ريال في سطح طرف ثالث');
   assert.ok(!html.includes('﷼') && !html.includes(''), 'لا رمز ريال قديم ولا خاص');
@@ -66,8 +66,8 @@ test('لا مجموع يُحتسب هنا — يظهر ما أرسلته واف�
       data: { results: [{ account_name: 'أ', amount: 100 }, { account_name: 'ب', amount: 50 }] },
     },
   ]);
-  assert.match(html, /100\.00 ر\.س/);
-  assert.match(html, /50\.00 ر\.س/);
+  assert.match(html, /100\.00\u00A0ر\.س/);
+  assert.match(html, /50\.00\u00A0ر\.س/);
   assert.ok(!html.includes('150'), 'المجموع غير المرسَل لا يُشتقّ');
 });
 
@@ -75,7 +75,7 @@ test('كل مبلغ وتاريخ معزول اتجاهياً', () => {
   const html = build([
     { title: 'الأرباح والخسائر', data: { results: [{ account_name: 'أتعاب', amount: 12 }] } },
   ]);
-  assert.match(html, /⁨12\.00 ر\.س⁩/);
+  assert.match(html, /⁨12\.00\u00A0ر\.س⁩/);
   assert.match(html, /⁨2026\/07\/01⁩/); // الفترة بالصيغة المسجّلة
 });
 
@@ -84,7 +84,7 @@ test('الرقم غير المالي لا يلحقه رمز عملة', () => {
     { title: 'الأرباح والخسائر', data: { results: [{ name: 'حسابات', count: 12, amount: 5 }] } },
   ]);
   assert.match(html, /count ⁨12⁩/);
-  assert.match(html, /⁨5\.00 ر\.س⁩/);
+  assert.match(html, /⁨5\.00\u00A0ر\.س⁩/);
 });
 
 // ---------------------------------------------------------------------------
@@ -111,8 +111,8 @@ test('المفتاح غير المسجّل يظهر باسمه ولا يُترج
     { data: { results: [{ account_name: 'البنك', opening_balance: '5.00', debit: '1.00' }] } },
     'SAR'
   );
-  assert.match(html, /opening_balance ⁨5\.00 ر\.س⁩/);
-  assert.match(html, /مدين ⁨1\.00 ر\.س⁩/); // «مدين» مسجّل في naf-terms
+  assert.match(html, /opening_balance ⁨5\.00\u00A0ر\.س⁩/);
+  assert.match(html, /مدين ⁨1\.00\u00A0ر\.س⁩/); // «مدين» مسجّل في naf-terms
 });
 
 test('الحساب المتفرّع يُعرض بأبنائه', () => {
@@ -190,22 +190,22 @@ const plain = (html) => html.replace(/[\u2068\u2069]/g, '');
 
 test('الأرباح والخسائر: كل حساب بإجماليه، وكل مجموعة بمجموعها وأشهرها', () => {
   const html = plain(renderSection('الأرباح والخسائر', { data: Q3.profit_and_loss }, 'SAR', Q3_PERIOD));
-  assert.match(html, /415 Attorney's fees — 25,652\.17 ر\.س/);
-  assert.match(html, /إجمالي الإيرادات — 37,391\.30 ر\.س/);
-  assert.match(html, /يوليو 37,391\.30 ر\.س · أغسطس 0\.00 ر\.س · سبتمبر 0\.00 ر\.س/);
-  assert.match(html, /مجمل الربح — 37,391\.30 ر\.س/);
-  assert.match(html, /الربح التشغيلي — 7,311\.45 ر\.س/);
-  assert.match(html, /صافي الربح — 7,305\.53 ر\.س/);
+  assert.match(html, /415 Attorney's fees — 25,652\.17\u00A0ر\.س/);
+  assert.match(html, /إجمالي الإيرادات — 37,391\.30\u00A0ر\.س/);
+  assert.match(html, /2026\/07 37,391\.30\u00A0ر\.س · 2026\/08 0\.00\u00A0ر\.س · 2026\/09 0\.00\u00A0ر\.س/);
+  assert.match(html, /مجمل الربح — 37,391\.30\u00A0ر\.س/);
+  assert.match(html, /الربح التشغيلي — 7,311\.45\u00A0ر\.س/);
+  assert.match(html, /صافي الربح — 7,305\.53\u00A0ر\.س/);
 });
 
 test('ميزان المراجعة: الأرصدة الأربعة بأسمائها، والإجمالي العام', () => {
   const html = plain(renderSection('ميزان المراجعة', { data: Q3.trial_balance }, 'SAR', Q3_PERIOD));
   assert.match(
     html,
-    /1112 Petty Cash<br>الرصيد الافتتاحي 196\.01 ر\.س · مدين 1,264\.25 ر\.س · دائن -1,196\.01 ر\.س · الرصيد الختامي 264\.25 ر\.س/
+    /1112 Petty Cash<br>الرصيد الافتتاحي 196\.01\u00A0ر\.س · مدين 1,264\.25\u00A0ر\.س · دائن -1,196\.01\u00A0ر\.س · الرصيد الختامي 264\.25\u00A0ر\.س/
   );
-  assert.match(html, /إجمالي الأصول<br>الرصيد الافتتاحي 25,131\.33 ر\.س/);
-  assert.match(html, /الإجمالي<br>الرصيد الافتتاحي 0\.00 ر\.س · مدين 703,861\.85 ر\.س/);
+  assert.match(html, /إجمالي الأصول<br>الرصيد الافتتاحي 25,131\.33\u00A0ر\.س/);
+  assert.match(html, /الإجمالي<br>الرصيد الافتتاحي 0\.00\u00A0ر\.س · مدين 703,861\.85\u00A0ر\.س/);
 });
 
 test('لا معرّف ولا مفتاح داخلي من ردّ وافق يصل القارئ', () => {
@@ -226,7 +226,7 @@ test('المجموع من ردّ وافق لا يُحتسب هنا', () => {
   // مجموعٌ يخالف بنوده عمداً — فإن ظهر كما هو، فالعارض لم يجمع شيئاً بنفسه.
   data.rows[0].summary.values = [1, 0, 0, 999];
   const html = plain(renderSection('الأرباح والخسائر', { data }, 'SAR', Q3_PERIOD));
-  assert.match(html, /إجمالي الإيرادات — 999\.00 ر\.س/);
+  assert.match(html, /إجمالي الإيرادات — 999\.00\u00A0ر\.س/);
   assert.ok(!html.includes('إجمالي الإيرادات — 37,391.30'), 'لا مجموع مشتقّ من البنود');
 });
 
@@ -237,7 +237,7 @@ test('مجموعة صفرية بلا حسابات تُطوى، والنتيجة 
 
   const data = structuredClone(Q3.profit_and_loss);
   data.rows.find((r) => r.group === 'NET_PROFIT').summary.values = [0, 0, 0, 0];
-  assert.match(plain(renderSection('الأرباح والخسائر', { data }, 'SAR')), /صافي الربح — 0\.00 ر\.س/);
+  assert.match(plain(renderSection('الأرباح والخسائر', { data }, 'SAR')), /صافي الربح — 0\.00\u00A0ر\.س/);
 });
 
 test('فترة القسم تُذكر حين تخالف فترة التقرير', () => {
@@ -395,8 +395,8 @@ test('التقرير يصدر كاملاً دون أي نداء إلى Anthropic
   try {
     const result = await generateAndSendFinancialReport(env, 'monthly');
     assert.deepEqual(result.missing, []);
-    assert.match(posted.content, /120,000\.00 ر\.س/);
-    assert.match(posted.content, /250,000\.00 ر\.س/);
+    assert.match(posted.content, /120,000\.00\u00A0ر\.س/);
+    assert.match(posted.content, /250,000\.00\u00A0ر\.س/);
     assert.ok(
       !net.calls.some((u) => u.includes('anthropic')),
       'لا نداء إلى Anthropic في مسار التقرير'
@@ -437,7 +437,7 @@ test('تعثّر أحد التقريرين لا يمنع نشر الآخر', asy
   try {
     const result = await generateAndSendFinancialReport(env, 'monthly');
     assert.deepEqual(result.missing, ['ميزان المراجعة']);
-    assert.match(posted.content, /9\.00 ر\.س/); // ما وصل نُشر
+    assert.match(posted.content, /9\.00\u00A0ر\.س/); // ما وصل نُشر
     assert.match(posted.content, /تعذّر جلب هذا القسم/); // وما تعذّر قيل
   } finally {
     net.restore();

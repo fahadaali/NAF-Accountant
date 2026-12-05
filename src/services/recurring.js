@@ -19,6 +19,7 @@ import {
 import { resolveContact } from './contacts.js';
 import { baseCurrency, normalizeCurrency, resolveExchangeRate } from '../lib/currency.js';
 import { sendTelegramMessage } from './telegram.js';
+import { formatDate, isolate } from '../lib/format.js';
 
 /** تاريخ اليوم بتوقيت السعودية (UTC+3). */
 function riyadhNow() {
@@ -129,7 +130,7 @@ export async function runDueRecurring(env) {
         await sendTelegramMessage(
           env,
           item.notify_chat_id,
-          `🔁 <b>تم تنفيذ عملية متكرّرة</b>\n\n📌 ${item.label}\n📅 ${today}\n🧾 ${wafeqId}`
+          `✅ <b>تم تنفيذ عملية متكرّرة</b>\n\n${item.label}\nالتاريخ: ${isolate(formatDate(today) || today)}\nالمرجع في وافق: ${isolate(wafeqId)}`
         ).catch(() => {});
       }
     } catch (err) {
@@ -146,7 +147,7 @@ export async function runDueRecurring(env) {
         await sendTelegramMessage(
           env,
           item.notify_chat_id,
-          `⚠️ <b>فشل تنفيذ عملية متكرّرة</b>\n\n📌 ${item.label}\n❌ ${msg}`
+          `❌ <b>فشل تنفيذ عملية متكرّرة</b>\n\n${item.label}\nالسبب: ${msg}`
         ).catch(() => {});
       }
     }

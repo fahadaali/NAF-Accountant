@@ -12,7 +12,7 @@ import { renderFinancialReportPdf } from '../lib/report_pdf_view.js';
 import { notifyAdmins } from '../services/telegram.js';
 import { baseCurrency } from '../lib/currency.js';
 import { renderFinancialReport } from '../lib/report_render.js';
-import { AR_MONTHS, escapeHtml, formatDate, isolate } from '../lib/format.js';
+import { escapeHtml, formatDate, formatMonth, isolate } from '../lib/format.js';
 import { authenticate } from '../lib/auth.js';
 import { writeLog } from '../lib/db.js';
 
@@ -74,7 +74,7 @@ export function periodRange(type, now = new Date()) {
   return {
     after: iso(my, pm, 1),
     before: iso(my, pm, lastDay(my, pm)),
-    label: `${AR_MONTHS[pm]} ${my}`,
+    label: formatMonth(my, pm),
   };
 }
 
@@ -168,7 +168,7 @@ export async function generateAndSendFinancialReport(env, type, deps = {}) {
       ? `<p><strong>تعذّر إنشاء ملف PDF:</strong> ${escapeHtml(fileError)}</p>`
       : '';
 
-  await postBasecampMessage(env, `📊 ${title}`, fileHtml + reportHtml);
+  await postBasecampMessage(env, title, fileHtml + reportHtml);
 
   const problems = [
     ...failed.map((s) => `${s.title} (${s.error})`),
@@ -185,15 +185,15 @@ export async function generateAndSendFinancialReport(env, type, deps = {}) {
   if (failed.length) {
     await notifyAdmins(
       env,
-      `⚠️ <b>التقرير المالي نُشر ناقصاً</b>\n\n📌 ${kindLabel} — ${label}\n` +
-        failed.map((s) => `❌ ${s.title}: ${s.error}`).join('\n') +
+      `⚠️ <b>التقرير المالي نُشر ناقصاً</b>\n\n${kindLabel} — ${isolate(label)}\n` +
+        failed.map((s) => `• ${s.title}: ${s.error}`).join('\n') +
         `\n\nالأقسام الأخرى نُشرت على بيسكامب.`
     );
   }
   if (fileError) {
     await notifyAdmins(
       env,
-      `⚠️ <b>تعذّر رفع ملف PDF للتقرير المالي</b>\n\n📌 ${kindLabel} — ${label}\n❌ ${fileError}` +
+      `⚠️ <b>تعذّر رفع ملف PDF للتقرير المالي</b>\n\n${kindLabel} — ${isolate(label)}\nالسبب: ${fileError}` +
         `\n\nالرسالة النصية نُشرت على بيسكامب.`
     );
   }
@@ -223,11 +223,12 @@ export async function generateAndSendReport(env) {
   const { count, items, partial } = await getWafeqDraftSummary(env);
 
   const now = new Date();
-  const monthLabel = now.toLocaleDateString('ar', { year: 'numeric', month: 'long' });
+  // «2026/12» من naf-format — لا اسم شهر ولا أرقام هندية من لغة `ar` (§٥).
+  const monthLabel = formatMonth(now.getUTCFullYear(), now.getUTCMonth());
 
   const rows = items
     .slice(0, 100)
-    .map((d) => `<li>${d.type} #${d.number || d.id} <em>(${d.date})</em></li>`)
+    .map((d) => `<li>${d.type} ${isolate(`#${d.number || d.id}`)} <em>(${isolate(formatDate(d.date) || d.date)})</em></li>`)
     .join('');
 
   // ما اقتُطع يُقال: العدد أعلاه أدنى من الحقيقي لا مساوٍ له.
