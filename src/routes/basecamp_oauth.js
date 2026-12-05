@@ -95,8 +95,8 @@ oauth.get('/basecamp/callback', async (c) => {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- الاستثناء الرابع في CLAUDE.md §1: الوسم يأخذ قيمة مباشرة ولا شيء
          غيرها. القيمتان مرآة --background في الوضعين، كما في frontend/index.html. -->
-    <meta name="theme-color" content="#e8ebed" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#1c2433" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#e4e6e9" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0e1114" media="(prefers-color-scheme: dark)">
     <title>ربط بيسكامب</title>
     ${styleHref ? `<link rel="stylesheet" href="${styleHref}">` : ''}
     </head>
