@@ -58,7 +58,7 @@ export default function TelegramChats() {
           open={!!pendingChat}
           onOpenChange={(v) => !v && setPendingChat(null)}
           title="حذف المحادثة"
-          description={<>لن يستقبل النظام عمليات من المحادثة <bdi>{pendingChat.chat_id}</bdi> بعد الحذف.</>}
+          description="لن يستقبل النظام عمليات من هذه المحادثة."
           actionLabel="حذف"
           onConfirm={() => run(() => api.deleteChat(pendingChat.chat_id), 'تم الحذف.')}
         />
@@ -89,12 +89,13 @@ export default function TelegramChats() {
         }}
       >
         <Input
-          required placeholder="معرّف المحادثة (رقم)" dir="ltr"
+          required placeholder="معرّف المحادثة" aria-label="معرّف المحادثة" dir="ltr"
           value={chatForm.chat_id}
           onChange={(e) => setChatForm({ ...chatForm, chat_id: e.target.value })}
         />
         <Input
           placeholder="الاسم (اختياري)"
+          aria-label="الاسم (اختياري)"
           value={chatForm.label}
           onChange={(e) => setChatForm({ ...chatForm, label: e.target.value })}
         />
@@ -113,7 +114,7 @@ export default function TelegramChats() {
           <TableRow>
             <TableHead>المعرّف</TableHead>
             <TableHead>الاسم</TableHead>
-            <TableHead>تنبيهات</TableHead>
+            <TableHead>التنبيهات</TableHead>
             <TableHead>الحالة</TableHead>
             <TableHead>إجراءات</TableHead>
           </TableRow>

@@ -118,7 +118,7 @@ export default function Members() {
 
       <PageHeader
         title="المستخدمون والصلاحيات"
-        description="العضوية تأتي من نظام الدخول الموحّد، والصلاحية تُقرّر هنا"
+        description="أعضاء المنصة ومحادثات تليجرام المصرّح لها"
       />
 
       {error && (

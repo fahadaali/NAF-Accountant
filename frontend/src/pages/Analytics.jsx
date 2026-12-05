@@ -211,7 +211,7 @@ export default function Analytics() {
           {/* عرض جدولي — الهوية والقيم متاحة دون الاعتماد على اللون */}
           {(data?.monthly || []).length > 0 && (
             <Card className="p-6">
-              <h3 className="font-bold text-foreground mb-4">البيانات (عرض جدولي)</h3>
+              <h3 className="font-bold text-foreground mb-4">البيانات في جدول</h3>
                               <Table>
                   <TableHeader>
                     <TableRow>

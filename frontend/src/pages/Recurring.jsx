@@ -93,7 +93,7 @@ export default function Recurring() {
           open={!!pending}
           onOpenChange={(v) => !v && setPending(null)}
           title="حذف العملية المتكرّرة"
-          description={<>سيتوقّف إنشاء العملية المتكرّرة «<bdi>{pending.label}</bdi>» شهرياً. العمليات التي أُنشئت من قبل تبقى كما هي.</>}
+          description={<>سيتوقّف إنشاء العملية المتكرّرة «<bdi>{pending.label}</bdi>» شهرياً، وتبقى العمليات السابقة كما هي.</>}
           actionLabel="حذف"
           onConfirm={() => run(() => api.deleteRecurring(pending.id), 'تم الحذف.')}
         />
@@ -123,11 +123,12 @@ export default function Recurring() {
         >
           <Select
             required
+            aria-label="العملية"
             wrapperClassName="sm:col-span-2"
             value={form.transaction_id}
             onChange={(e) => setForm({ ...form, transaction_id: e.target.value })}
           >
-            <option value="">— اختر عملية —</option>
+            <option value="">اختيار عملية</option>
             {transactions.map((t) => (
               <option key={t.id} value={t.id}>
                 {`#${fmtNumber(t.id)} — ${(t.raw_text || '').slice(0, 45)}`}
@@ -135,13 +136,14 @@ export default function Recurring() {
             ))}
           </Select>
           <Input
-            required placeholder="الاسم (مثال: إيجار المكتب)"
+            required placeholder="مثال: إيجار المكتب"
+            aria-label="الاسم"
             value={form.label}
             onChange={(e) => setForm({ ...form, label: e.target.value })}
           />
           <div className="flex gap-2">
             <Input
-              type="number" min="1" max="28" required title="يوم التنفيذ من الشهر"
+              type="number" min="1" max="28" required title="يوم التنفيذ" aria-label="يوم التنفيذ"
               className="w-20"
               value={form.day_of_month}
               onChange={(e) => setForm({ ...form, day_of_month: e.target.value })}

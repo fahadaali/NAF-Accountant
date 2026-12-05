@@ -1,4 +1,5 @@
 import { saveBlob } from './download.js';
+import { isolate } from '../naf/lib/format.js';
 
 // ============================================================================
 // عميل الاتصال بالخلفية (API Client) + المصادقة
@@ -110,7 +111,7 @@ async function request(path, options = {}) {
   }
 
   if (!res.ok) {
-    throw new Error(data.error || `فشل الطلب (${res.status})`);
+    throw new Error(data.error || `فشل الطلب (${isolate(res.status)}). أعد المحاولة.`);
   }
   return data;
 }
@@ -203,7 +204,7 @@ export const api = {
 export async function fetchMediaUrl(key) {
   const blob = await requestBlob(
     `/media?key=${encodeURIComponent(key)}`,
-    'تعذّر فتح المرفق. أعد المحاولة بعد قليل',
+    'تعذّر فتح المرفق. أعد المحاولة بعد قليل.',
   );
   return { url: URL.createObjectURL(blob), type: blob.type };
 }
@@ -214,7 +215,7 @@ export async function downloadTransactionsCsv(filters = {}) {
   Object.entries(filters).forEach(([k, v]) => {
     if (v !== undefined && v !== null && v !== '') qs.append(k, v);
   });
-  const blob = await requestBlob(`/transactions/export?${qs.toString()}`, 'تعذّر التصدير');
+  const blob = await requestBlob(`/transactions/export?${qs.toString()}`, 'تعذّر التصدير. أعد المحاولة.');
   // الحفظ من `download.js`: الإبطال الفوري كان يقطع التنزيل على آيفون.
   saveBlob(blob, `naf-transactions-${new Date().toISOString().slice(0, 10)}.csv`);
 }

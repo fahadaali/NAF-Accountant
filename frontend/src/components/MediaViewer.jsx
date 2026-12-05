@@ -98,7 +98,7 @@ export default function MediaViewer({ mediaKey }) {
               {/* عارض PDF المدمج في المتصفح — قد لا يتوفّر على الجوال، فيبقى الرابط بديلاً */}
               <iframe
                 src={media.url}
-                title="مرفق"
+                title="عرض PDF"
                 className="w-full max-w-md h-96 rounded-lg border border-border bg-card"
               />
               <Button asChild variant="link" size="sm" className="px-0">

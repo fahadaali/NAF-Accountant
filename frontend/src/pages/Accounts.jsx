@@ -36,6 +36,8 @@ export default function Accounts({ isAdmin }) {
   const [msg, setMsg] = useState(null);
   const [form, setForm] = useState(EMPTY);
   const [syncing, setSyncing] = useState(false);
+  // النموذج يحفظ بالرمز: رمزٌ موجود في الشجرة يعدّل حسابه، وإلا أُضيف حساب.
+  const isExisting = accounts.some((a) => String(a.account_code) === form.account_code.trim());
 
   const load = async () => {
     try {
@@ -107,7 +109,7 @@ export default function Accounts({ isAdmin }) {
           قارئ الشاشة ومفتاح Tab، وبقيّة المنصة تُخفي بالشرط. */}
       {isAdmin && (
         <Card className="p-6">
-          <h3 className="font-bold text-foreground mb-1">إضافة / تعديل حساب</h3>
+          <h3 className="font-bold text-foreground mb-1">{isExisting ? 'تعديل الحساب' : 'إضافة حساب'}</h3>
           {/* معرّف وافق ليس حقلاً اختيارياً في الأثر: `getActiveAccounts`
               يستبعد كل حساب بلا معرّف، و`postJournalEntryDraft` يرفض ما لا
               يبدأ بـ`acc_`. فحسابٌ يُضاف بدونه يظهر في هذا الجدول ولا
@@ -119,12 +121,14 @@ export default function Accounts({ isAdmin }) {
           <form onSubmit={submit} className="grid grid-cols-1 sm:grid-cols-5 gap-3">
             <Input
               placeholder="رمز الحساب"
+              aria-label="رمز الحساب"
               value={form.account_code}
               onChange={(e) => setForm({ ...form, account_code: e.target.value })}
               required
             />
             <Input
               placeholder="اسم الحساب"
+              aria-label="اسم الحساب"
               value={form.account_name}
               onChange={(e) => setForm({ ...form, account_name: e.target.value })}
               required
@@ -139,7 +143,8 @@ export default function Accounts({ isAdmin }) {
               ))}
             </Select>
             <Input
-              placeholder="معرّف وافق (acc_…)"
+              placeholder="acc_…"
+              aria-label="معرّف وافق"
               dir="ltr"
               className="text-start"
               value={form.wafeq_account_id}
