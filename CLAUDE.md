@@ -43,7 +43,7 @@ If a value you need does not exist in the token set, **stop and ask**. Adding a 
 
 *External brand colours.* Platform marks — LinkedIn, X, Instagram, YouTube, Facebook, TikTok, Snapchat, Threads, Google — are identities owned by other parties. Recolouring them to fit our theme makes them unrecognisable, which defeats the icon. They are registered as `--brand-*` tokens in `naf-theme.css`; consume those. Never type the hex, and never use a `--brand-*` token for anything but that platform's own mark.
 
-*Print and PDF documents.* A document generated into its own window — `document.write`, a print stylesheet, a server-rendered PDF — does not inherit the app's stylesheet and cannot resolve `var(--…)`. It also must stay light regardless of the reader's theme: a dark-themed invoice wastes toner and a dark-themed pleading is not filed. Keep those values in the one function that builds the document, comment why, and never let them leak back into the interface. Substituting tokens there does not degrade the output — it breaks the export.
+*Print and PDF documents.* A document generated into its own window — `document.write`, a print stylesheet, a server-rendered PDF — does not inherit the app's stylesheet and cannot resolve `var(--…)`. It also must stay light regardless of the reader's theme: a dark-themed invoice wastes toner and a dark-themed pleading is not filed. Keep those values in the one function that builds the document, comment why, and never let them leak back into the interface. Substituting tokens there does not degrade the output — it breaks the export. Those literals mirror the light values of semantic tokens, and a document's accent — a header rule, a table head — mirrors `--primary`: never `--emphasis`, which is one improving indicator per screen, and never a `--mark-*` colour.
 
 *`<meta name="theme-color">`.* The tag takes a literal colour and nothing else; no browser resolves `var()` inside it. Mirror `--background` for both modes and update the two literals whenever the theme changes. This is the only place in an app shell where a background colour is written by hand.
 
@@ -93,6 +93,10 @@ The reasons are technical, not aesthetic:
 
 The technical reasons for the ban still hold on those surfaces; they are simply unavoidable there. So keep the set small and conventional, never carry meaning by emoji alone, and make sure the sentence reads correctly with every emoji stripped out. A message that becomes ambiguous without its icons is written wrong.
 
+The set is five, and only these five, each with one meaning: `✅` succeeded, `❌` failed, `⚠️` warning or partial success, `❓` a question to the reader, `💡` a tip. One per message, at the start of its first line. No emoji in front of a data line — «الإجمالي:» already says what the line is, and a `💰` before it is decoration that escapes the theme. The table is in `naf-icons.md` under «أسطح الرسائل».
+
+**One named exception inside an interface, and it is the only one: `👋` in the home greeting of `naf-id`.** It was chosen deliberately over `HandHeart` — an aesthetic call, made with the technical costs above in view, not in ignorance of them. It is registered in `naf-icons.md` with its limits, and those limits are the point: one screen, no skin-tone modifier, no meaning carried, end of the line rather than the start. It does not license a second emoji anywhere. A new one is a new decision, registered the same way, with its own written limits — and the burden is on the case for it, not against the ban.
+
 **Meaning comes from `naf-icons.md`.** One meaning, one icon, across all five platforms. Never pick an icon for a concept already mapped there.
 
 When you meet an emoji or a concept whose meaning is not in the map: do not invent a match, and do not use the nearest icon by shape. Show the surrounding context, ask for the decision, then add the approved mapping to `naf-icons.md` in the registry **before** applying it.
@@ -101,6 +105,8 @@ When you meet an emoji or a concept whose meaning is not in the map: do not inve
 Do not mirror: logos, brand marks, clocks, checkmarks, search, user, media play, photographs.
 
 **Version pinning.** `lucide-react` is pinned to an exact version — no `^`, no `~` — in two places: `package.json` and `registry.json`. Lucide renames icons between major versions, keeps the old name as a deprecated alias, then removes it. An open range means an icon disappears at build time with no warning.
+
+A page the server renders without React takes its icons from `lucide-static`, pinned to the same exact version as `lucide-react`, by name — never an SVG copied by hand, which escapes `/verify-icons` and the version pin alike.
 
 The version appears in two files. Changing one without the other makes the preview page show one version while platforms run another, which destroys the preview's value as a reference.
 
@@ -118,9 +124,12 @@ Never upgrade in one repository alone. Six repositories on two different icon vo
 
 - **Never rebuild what exists in the registry.** Check `naf-ui` first, every time.
 - A new shared component is a decision. If a screen needs something new, ask before adding it.
+- **The shell is assembled, never rebuilt.** The section panel is `SectionPanel` — the platform passes its name, primary action, search, sections, groups and one record list, and the component owns the order and every dimension. The header is `AppHeader` with `AccountMenu`; the rail is `Rail`. Never compose the panel from `Sidebar` and `SidebarNav` in a platform, never put the logo in it, never draw a section as a button. A platform without React writes the structure in `docs/naf-section-panel.md` with the same classes. Wrapping the old panel in the new container is not a migration: every value can be a token and the screen still be the old design.
 - Components accept `className` and forward refs. They never hardcode outer margins — spacing belongs to the parent.
 - Every interactive element needs a visible `:focus-visible` state. Do not remove it with `outline-none` without an equally visible replacement.
+- The focus ring is one ring everywhere: `outline: var(--focus-ring-width) solid var(--ring); outline-offset: var(--focus-ring-offset);` in plain CSS, `ring-2 ring-ring ring-offset-2` in Tailwind. Never draw it as a hand-written `box-shadow`.
 - Three control heights only: `sm`, `md`, `lg`. `md` is the default. No other height exists.
+- Five radii only, each with its place: `rounded-sm` controls, `rounded-md` list rows, `rounded-lg` cards and dialogs, `rounded-xl` the section panel and the platform rail, `rounded-2xl` the workspace. A radius grows with the surface; an inner element never curves wider than its container. In plain CSS use `--radius-control`, `--radius-row`, `--radius-card`, `--radius-panel`, `--radius-frame`.
 
 ---
 
@@ -130,7 +139,7 @@ Never upgrade in one repository alone. Six repositories on two different icon vo
 - Weights 400, 500, 600, 700 only.
 - Sizes from the scale. Never `text-[15px]`. The scale is registered as `--text-xs` through `--text-5xl` in `naf-theme.css`, so a platform writing plain CSS consumes the same steps as a platform writing Tailwind. Setting a size by hand is how seventeen sizes appear in one stylesheet.
 - **Do not reduce line heights.** The scale is deliberately taller than a Latin-only scale because Arabic needs vertical room for ascenders, descenders and diacritics.
-- Long-form body copy gets a capped measure.
+- Long-form body copy gets a capped measure and `leading-prose` (`--leading-prose` in plain CSS) — one step taller than the body's 1.8, for running text read for minutes: a statute article, an article, a chat reply. Never on a heading, a row or a control.
 
 ---
 
@@ -145,7 +154,7 @@ border-border
 bg-primary  text-primary-foreground  hover:bg-primary/90
 ```
 
-- Accent is emphasis, not decoration. More than one accent element visible at once means one is wrong.
+- Emphasis is `--emphasis` (mint, from the mark), never `--accent` — `accent` is the neutral hover and selected-row surface components already use. Emphasis is for one thing per screen: an improving indicator — which may be a fall, where lower is better — or a new marker. More than one emphasis element visible at once means one is wrong.
 - Never communicate meaning by colour alone — pair status colours with an icon and a label.
 - Light and dark must both work. Test both.
 
@@ -155,11 +164,21 @@ bg-primary  text-primary-foreground  hover:bg-primary/90
 
 **The deep surface.** `--surface-deep` is the semantic dark surface — page backgrounds outside the card, slide covers, section dividers — with `--surface-deep-foreground` for text on it and `--surface-deep-muted` for secondary text. It is not `--mark-navy`: that renders the mark and nothing else. A dark surface takes the semantic token even when the mark's navy would look identical.
 
+**Glass is for three surfaces only.** The section panel and the workspace take `--glass` with `backdrop-filter: var(--glass-filter)`, `--glass-sheen`, `--glass-border` and `--shadow-glass`; dialogs take `--glass-dialog`, which keeps an opacity floor because a dialog sits over the overlay, not over the backdrop. Nothing else is glass — not a button, not a badge, not a card inside the workspace (that is `--card` or `--surface-inset`). Never write a translucent `rgba` background to get a glass look: `--glass` turns opaque by itself for a reader who asked for reduced transparency and for a browser without blur, and a hand-written one does not. Text on glass is measured on the composite over the strongest backdrop field, not on the colour alone — which is why secondary text inside a glass surface takes `--glass-muted-foreground` (the shell and the `glass-text` utility apply it).
+
+**The backdrop is what makes glass visible.** Glass over a flat background reads as an opaque surface. Behind the shell, three soft colour fields drift slowly (`--background-glow`, drawn by `naf-theme.css` on `body::before`). The reader chooses the glass level (`data-glass`), the palette (`data-backdrop`) and whether it moves (`data-backdrop-motion`) under the appearance settings in `naf-id`; the choice lives in the account and applies on every platform through `naf-appearance`. The settings exist in one place only: the general settings of the hub in `naf-id`. A platform never renders `AppearanceSettings`, never offers its own glass or backdrop control, and never keeps a local override — it applies what the account says and nothing else. A platform never sets these attributes from its own preference, never adds a palette, and never draws its own backdrop. Reduced motion stops the drift and reduced transparency makes every level opaque, whatever the account says.
+
+**The rail is the deep surface.** `--rail` and its family are names for `--surface-deep` in the platform rail; they add no colour. The rail stays the darkest thing on screen in both modes.
+
 **Elevated cards.** A card floating on `--surface-deep` needs more depth than the ordinary shadow scale carries. Use `--shadow-elevated`; do not write an `rgba` shadow to get there.
 
 **Soft state backgrounds.** `--primary-soft`, `--destructive-soft`, `--success-soft`, `--warning-soft`, `--info-soft` and `--secondary-soft` are derived from their base token by `color-mix` into the card surface, so they follow both modes from a single definition. Use them for status badges and quiet alerts. Never define your own soft value — a hand-picked tint is the exact drift that survives a palette change and then clashes with it.
 
-**Appearance follows the reader, and the reader may override it.** Both modes must work, and a platform that offers a switch uses the registered one: three states — system, light, dark — with system as the default, the choice persisted, and `.dark` toggled on the root element. Two states is a trap: a reader whose system is light and who picked light has no way back to "follow the system" when it changes. The terms are in `naf-terms.md` and the icons in `naf-icons.md`; the component is `naf-theme-toggle`.
+**Selection and highlight are two states, not one colour.** Selection is what the pointer is over right now and it goes when the hand lifts; a highlight is a mark the reader leaves behind. Use `--selection` with `--selection-foreground` for `::selection`, and `--highlight` with `--highlight-foreground` for a saved mark. Never reach for a `--*-soft` token for either: a platform that set selection to `--primary-soft` found it was also the user-bubble background, so readers selected their own text and saw nothing — colour drawn on the same colour.
+
+Both are opaque, and that is deliberate. A translucent selection composites differently over a card, a tinted bubble and a yellow highlight, so its text contrast cannot be guaranteed in all three; an opaque one covers what it sits on, stays legible everywhere, and the highlight reappears the moment the selection clears. Their hues are held apart — highlighter yellow against selection blue — because the difference between them cannot be carried by lightness alone. One exception, and only one: an editor whose own text is transparent over a layer that colours it takes `--selection-overlay`, derived from `--selection`, because an opaque selection there hides the only text the reader can see.
+
+**Appearance follows the reader, and the reader may override it.** Both modes must work, and a platform that offers a switch uses the registered one: three states — system, light, dark — with system as the default, and `.dark` toggled on the root element. The switch has one fixed place: «المظهر» inside the account menu, present in every platform and in the hub. The choice is stored once, in the account in `naf-id`, with the glass and backdrop settings: changed in any platform, it applies to all of them and to the hub. A platform passes the account value to `AccountMenu` (`theme`, `onThemeChange`), applies the record with `applyAppearance`, and re-reads the account when the reader returns to the page. It never keeps its own copy of the choice. One exception: the switch on the `naf-id` sign-in screen, where there is no account yet, keeps the choice in the browser only; once the reader signs in, the account value wins. Two states is a trap: a reader whose system is light and who picked light has no way back to "follow the system" when it changes. The terms are in `naf-terms.md` and the icons in `naf-icons.md`; the component is `naf-theme-toggle`.
 
 **Print stays light.** A generated document keeps the light values whatever the reader's mode is — see the print and PDF exception above.
 
@@ -187,7 +206,8 @@ Use the shared formatting library. Never format inline.
 
 - Western digits always
 - Currency in interfaces: the official Saudi Riyal symbol `U+20C1`, rendered by `Money` from `naf-currency`. Never the private-use `U+E900`, never the old `﷼` (U+FDFC), never typed into a string by hand.
-- Currency in print and PDF: `12,400.00 ر.س`. Those files may be opened by software that does not load the symbol font, and an empty box is worse than an abbreviation. The same fallback appears automatically in the interface if the font fails to load.
+- Currency in print, PDF and messaging surfaces (the channels §3 lists): `12,400.00 ر.س`, from `formatSar` in `naf-format`. Those surfaces may be opened by software that does not load the symbol font, and an empty box is worse than an abbreviation. The same fallback appears automatically in the interface if the font fails to load.
+- Foreign currencies other than the dollar: the ISO code after the amount, `12.40 EUR`, from `formatCurrency`. The dollar keeps `formatUsd`.
 - The symbol's height matches the height of the digits beside it, its clear space is a third of that height, and its direction follows the text. All three come from `naf-currency` — do not restyle it locally.
 - The symbol font is pinned exactly, like Lucide. The height correction factor in `naf-currency.css` is measured against a specific release — ink height 62 against 73 for a digit in `@emran-alhaddad/saudi-riyal-font@1.1.0`. **Upgrading the package requires re-measuring and updating the factor. Never raise the pin without it.**
 - Time: 24-hour
@@ -243,6 +263,7 @@ Before reporting any UI work complete:
 9. Confirm every icon exists in `naf-icons.md` with the same meaning
 10. Confirm no number, date or amount is formatted inline — every one of them comes from `naf-format`
 11. Confirm every amount renders through `Money` from `naf-currency`: symbol `U+20C1` (never `U+E900`, never `U+FDFC`), direction-isolated, tabular numerals, `ر.س` fallback intact
+12. Compare a screenshot of the shell against the registry preview `/shell` — same order, same dimensions; only names, icons and counts may differ
 
 **State which of these you actually verified. Never claim a check you did not run.**
 
