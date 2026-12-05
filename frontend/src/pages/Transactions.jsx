@@ -124,7 +124,7 @@ export default function Transactions({ isAdmin }) {
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
         title="حذف العمليات المحدّدة"
-        description={<>ستُحذف <bdi>{fmtNumber(selected.size)}</bdi> عملية من سجلّ المنصة. لا يمكن التراجع عن هذا. القيود المرحّلة في وافق لا تتأثر.</>}
+        description="تُحذف العمليات المحدّدة من سجلّ المنصة، ولا تتأثر القيود المرحّلة في وافق."
         actionLabel="حذف"
         onConfirm={deleteSelected}
       />

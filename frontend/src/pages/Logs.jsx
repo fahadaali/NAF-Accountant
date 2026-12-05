@@ -6,6 +6,7 @@ import { Alert, AlertDescription } from '../naf/ui/alert.jsx';
 import { Button } from '../naf/ui/button.jsx';
 import { Card } from '../naf/ui/card.jsx';
 import { PageHeader } from '../naf/ui/page-header.jsx';
+import { FilterChip } from '../naf/ui/filter-chip.jsx';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../naf/ui/table.jsx';
 import { Badge } from '../naf/ui/badge.jsx';
 
@@ -80,14 +81,15 @@ export default function Logs() {
         title="سجلّ النظام"
         description="تتبّع العمليات والأخطاء"
         actions={<>
-          <Button
-            variant={onlyErrors ? 'destructive' : 'ghost'}
+          {/* شريحة لا زرّ: «الأخطاء فقط» وعددها في count (naf-terms.md «محاسب ناف»).
+              CircleAlert لا TriangleAlert: الفشل حدث وقع، والتحذير احتمال. */}
+          <FilterChip
+            pressed={onlyErrors}
+            count={fmtNumber(errorCount)}
             onClick={() => setOnlyErrors((v) => !v)}
           >
-            {/* CircleAlert لا TriangleAlert: naf-icons.md — الفشل حدث وقع
-                والتحذير احتمال قائم، وهذه أخطاء وقعت فعلاً. */}
-            <CircleAlert size={20} aria-hidden="true" /> الأخطاء فقط (<bdi>{fmtNumber(errorCount)}</bdi>)
-          </Button>
+            <CircleAlert aria-hidden="true" /> الأخطاء فقط
+          </FilterChip>
           <Button variant="ghost" onClick={load}><RefreshCw size={20} aria-hidden="true" /> تحديث</Button>
         </>}
       />

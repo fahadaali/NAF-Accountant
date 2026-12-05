@@ -1,7 +1,7 @@
-v2.17.0
+v2.18.0
 
 fahadaali/naf-ui — إصدار منشور ومُوسَّم.
-https://github.com/fahadaali/naf-ui/releases/tag/v2.17.0
+https://github.com/fahadaali/naf-ui/releases/tag/v2.18.0
 
 ترحيل ناف 2.0 جارٍ على دفعات. الجرد في audit/naf-2/ (فرع claude/naf-2-audit).
 ما تستهلكه هذه المنصة من 2.0 يُدرَج هنا دفعةً دفعة:
@@ -24,6 +24,7 @@ https://github.com/fahadaali/naf-ui/releases/tag/v2.17.0
 - الرسائل والخادم (د٥) — الإيموجي الخمسة في رسائل تليجرام وبيسكامب، وformatSar
   وformatMonth في توأم naf-format الخادمي (src/lib/format.js)، وlucide-static
   1.27.0 في صفحة ربط بيسكامب، وrelease.yml نسخة naf-governance حرفياً.
+- النصوص (د٦) — naf-rules من v2.18.0، ونصوص «محاسب ناف» المسجّلة فيه، وFilterChip.
 
 الرقم يُكتب هنا وحده. لا تكرّره في ترويسات ملفات naf/ — تكراره في
 عشرة مواضع هو نفسه مصدر انحراف.

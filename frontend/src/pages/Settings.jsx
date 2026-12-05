@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
-import { fmtNumber, isolate } from '../lib/format.js';
+
 import { CircleCheck, ShieldCheck, ShieldAlert, Send, ChartColumn, CircleAlert, CircleHelp } from 'lucide-react';
 import { Alert, AlertDescription } from '../naf/ui/alert.jsx';
 import { Button } from '../naf/ui/button.jsx';
@@ -62,7 +62,7 @@ export default function Settings() {
     setMsg('');
     try {
       const r = await api.sendReport();
-      setMsg(<>تم إرسال التقرير إلى بيسكامب (<bdi>{fmtNumber(r.count)}</bdi> مسودة).</>);
+      setMsg('تم إرسال ملخّص المسودات في وافق');
     } catch (e) {
       setError(e.message);
     } finally {
@@ -76,7 +76,7 @@ export default function Settings() {
     setError('');
     try {
       const r = await api.sendFinancialReport(period);
-      setMsg(`تم إرسال التقرير المالي إلى بيسكامب — ${isolate(r.label)}.`);
+      setMsg('تم إرسال التقرير المالي إلى بيسكامب');
     } catch (e) {
       setError(e.message);
     } finally {
@@ -149,8 +149,7 @@ export default function Settings() {
 
       {/* إجراءات */}
       <Card className="p-6">
-        <h3 className="font-bold text-foreground mb-1">إجراءات</h3>
-        <p className="text-muted-foreground text-sm mb-4">إرسال التقارير يدوياً إلى بيسكامب.</p>
+        <h3 className="font-bold text-foreground mb-4">إرسال التقارير إلى بيسكامب</h3>
         <div className="flex flex-wrap gap-3">
           <Button variant="ghost" onClick={runReport} disabled={reporting}>
             {reporting
