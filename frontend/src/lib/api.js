@@ -171,6 +171,11 @@ export const api = {
   // ---- أعضاء المنصة تحت الدخول الموحّد ----
   // الجلسة كوكي HttpOnly، فلا رمز يُرسَل في الترويسة.
   me: () => request('/me'),
+
+  // ---- من المركز عبر خادم المنصة: شريط المنصات والمظهر ----
+  rail: () => request('/rail'),
+  appearance: () => request('/appearance'),
+  setTheme: (theme) => request('/appearance', { method: 'PUT', body: JSON.stringify({ theme }) }),
   members: () => request('/members'),
   updateMember: (body) =>
     request('/members/update', { method: 'POST', body: JSON.stringify(body) }),

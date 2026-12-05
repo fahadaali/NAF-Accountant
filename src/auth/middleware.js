@@ -106,9 +106,19 @@ const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
  * ولا يمسّ `‎/auth/logout`: مسارٌ عامّ لا يمرّ به مستخدم محقون، فيخرج
  * القارئ كما يخرج غيره.
  */
+/**
+ * كتابةٌ لا تمسّ بيانات المنصة: وضعُ المظهر اختيارُ القارئ لنفسه ويُحفظ في
+ * حسابه في المركز (naf-appearance.md)، فيكتبه القارئ كما يكتبه غيره.
+ */
+const SELF_WRITES = new Set(['/api/appearance']);
+
 export const requireWriter = (c, next) => {
   const user = c.get('user');
-  if (user?.role === 'viewer' && !READ_METHODS.has(c.req.method)) {
+  if (
+    user?.role === 'viewer' &&
+    !READ_METHODS.has(c.req.method) &&
+    !SELF_WRITES.has(new URL(c.req.url).pathname)
+  ) {
     // §١٠ · رسائل الصلاحية — «تحرير» لا «مسؤول»: ما رُدّ عنه القارئ يفعله
     // المحرّر، فقولُ «مسؤول» يدفعه إلى طلب ترقيةٍ لا يحتاجها.
     return c.json({ ok: false, error: 'هذه العملية تتطلب صلاحية تحرير' }, 403);

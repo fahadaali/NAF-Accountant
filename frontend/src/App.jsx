@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import { Lock } from 'lucide-react';
 import { Button } from './naf/ui/button.jsx';
 import { Card } from './naf/ui/card.jsx';
@@ -9,10 +9,8 @@ import Transactions from './pages/Transactions.jsx';
 import Accounts from './pages/Accounts.jsx';
 import Settings from './pages/Settings.jsx';
 import Logs from './pages/Logs.jsx';
-import Team from './pages/Team.jsx';
 import Recurring from './pages/Recurring.jsx';
 import Analytics from './pages/Analytics.jsx';
-import Login from './pages/Login.jsx';
 import Members from './pages/Members.jsx';
 import Denied from './pages/Denied.jsx';
 import { api, auth, getToken, clearToken } from './lib/api.js';
@@ -149,10 +147,13 @@ export default function App() {
         <Route path="/analytics" element={<Analytics />} />
         <Route path="/accounts" element={<Accounts isAdmin={isAdmin} />} />
         {isAdmin && <Route path="/recurring" element={<Recurring />} />}
-        {isAdmin && <Route path="/team" element={<Team />} />}
+        {/* «الفريق والصلاحيات» دُمجت في «المستخدمون والصلاحيات» بقرار المالك:
+            أعضاء الدخول الموحّد ومحادثات تليجرام في شاشة واحدة. والمسار القديم
+            يحوّل إليها فلا ينكسر رابطٌ محفوظ. */}
+        {isAdmin && <Route path="/team" element={<Navigate to="/members" replace />} />}
         {isAdmin && <Route path="/members" element={<Members />} />}
         <Route path="/logs" element={<Logs />} />
-        <Route path="/settings" element={<Settings user={user} onLogout={logout} />} />
+        <Route path="/settings" element={<Settings />} />
         {/* بلا هذا المسار كانت الشاشة تُترك فارغة.
 
             مسارات المسؤول الثلاثة أعلاه لا تُسجَّل أصلاً لغيره، فعضوٌ يبلغ

@@ -7,6 +7,8 @@ import { Badge } from '../naf/ui/badge.jsx';
 import { Button } from '../naf/ui/button.jsx';
 import { Card } from '../naf/ui/card.jsx';
 import { Input } from '../naf/ui/input.jsx';
+import { Select } from '../naf/ui/select.jsx';
+import TelegramChats from '../components/TelegramChats.jsx';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
   DialogDescription, DialogFooter, DialogClose,
@@ -154,8 +156,9 @@ export default function Members() {
                 <TableCell className="text-foreground">{m.display_name}</TableCell>
                 <TableCell className="text-foreground"><bdi dir="ltr">{m.email}</bdi></TableCell>
                 <TableCell>
-                  <select
-                    className="border border-border rounded-lg px-2 py-1 text-sm focus:ring-2 focus:ring-ring outline-none"
+                  <Select
+                    size="sm"
+                    wrapperClassName="min-w-32"
                     value={m.role}
                     aria-label="الصلاحية"
                     onChange={(e) =>
@@ -169,7 +172,7 @@ export default function Members() {
                     {ROLES.map((r) => (
                       <option key={r.value} value={r.value}>{r.label}</option>
                     ))}
-                  </select>
+                  </Select>
                 </TableCell>
                 <TableCell>
                   <Badge variant={m.is_active ? 'success' : 'default'}>
@@ -211,6 +214,9 @@ export default function Members() {
           </TableBody>
         </Table>
       </Card>
+
+      {/* من «الفريق والصلاحيات» قبل دمج الشاشتين. */}
+      <TelegramChats />
     </div>
   );
 }

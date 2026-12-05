@@ -18,6 +18,7 @@ import basecampOauthRoute from './routes/basecamp_oauth.js';
 // import authRoute from './routes/auth.js';
 import adminRoute from './routes/admin.js';
 import membersRoute from './routes/members.js';
+import hubRoute from './routes/hub.js';
 import { ssoMiddleware, requireWriter } from './auth/middleware.js';
 import { ssoCallback } from './auth/callback.js';
 import { ssoBackchannelLogout, ssoLogout } from './auth/logout.js';
@@ -91,6 +92,8 @@ app.route('/api', reportsRoute);
 app.route('/api', basecampOauthRoute);
 app.route('/api', adminRoute);
 app.route('/api', membersRoute);
+// شريط المنصات والمظهر من المركز — naf-rail.md وnaf-appearance.md في السجلّ.
+app.route('/api', hubRoute);
 app.route('/api', dashboardRoute);
 
 // مسار API غير موجود → 404 JSON (لا تُخدم صفحة SPA لطلبات الـ API).
