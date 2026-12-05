@@ -714,7 +714,7 @@ async function formatHealthReport(env, chatId) {
   const state = (ok, good, bad) => `• ${ok ? good : bad}`;
 
   const lines = [
-    `${report.healthy ? '✅' : '⚠️'} <b>حالة المحاسب الذكي</b>: ${report.healthy ? 'سليمة' : 'تحتاج إصلاحاً'}`,
+    `${report.healthy ? '✅' : '⚠️'} <b>حالة محاسب ناف</b>: ${report.healthy ? 'سليمة' : 'تحتاج إصلاحاً'}`,
     '',
     `<b>القناة الواردة</b>`,
     `${mark(!!report.bot)} البوت: ${report.bot ? iso('@' + report.bot) : 'رمز البوت لا يعمل'}`,
@@ -752,7 +752,7 @@ async function formatHealthReport(env, chatId) {
 }
 
 /** نص المساعدة (يظهر عند /help أو /start أو «مساعدة»). */
-const HELP_TEXT = `<b>المحاسب الذكي — ناف القانونية</b>
+const HELP_TEXT = `<b>محاسب ناف — ناف القانونية</b>
 
 <b>1) تسجيل عملية</b> — أرسل نصاً أو تسجيلاً صوتياً أو صورة فاتورة أو ملف <code>PDF</code>:
 • <code>دفعت 500 ريال إيجار المكتب</code>
