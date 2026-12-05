@@ -3,6 +3,7 @@
 // ============================================================================
 
 import { writeLog } from '../lib/db.js';
+import { isolate } from '../lib/format.js';
 
 const TG_API = 'https://api.telegram.org';
 
@@ -409,7 +410,7 @@ export async function diagnoseWebhook(env) {
   /* المعلّق القليل عابر — رسالةٌ في الطريق لحظةَ الفحص. والمتراكم دليلُ
      انقطاع، فحدُّه خمسة كي لا يصير التنبيه ضجيجاً يُتجاهل. */
   if (Number(w.pending_update_count) >= 5) {
-    problems.push(`${w.pending_update_count} تحديثاً معلّقاً لم يُسلَّم — التسليم متوقف.`);
+    problems.push(`تحديثات معلّقة لم تُسلَّم: ${isolate(w.pending_update_count)} — التسليم متوقف.`);
   }
   if (!expected) {
     problems.push('لم يُضبط PUBLIC_ORIGIN ولا TELEGRAM_WEBHOOK_URL، فلا مرجع تُقارن به.');

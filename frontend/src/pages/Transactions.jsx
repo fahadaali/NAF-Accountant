@@ -5,6 +5,7 @@ import { Trash2, FileOutput, RefreshCw, Search, CircleAlert, ArrowUpNarrowWide, 
 import MediaViewer from '../components/MediaViewer.jsx';
 import SourceIcon from '../components/SourceIcon.jsx';
 import { fmtDateTime, fmtNumber } from '../lib/format.js';
+import { COUNT_FORMS, formatCount } from '../naf/lib/format.js';
 import { Alert, AlertDescription } from '../naf/ui/alert.jsx';
 import { Button } from '../naf/ui/button.jsx';
 import { Input } from '../naf/ui/input.jsx';
@@ -109,7 +110,8 @@ export default function Transactions({ isAdmin }) {
     setMsg('');
     try {
       const r = await api.deleteTransactions([...selected]);
-      setMsg(<>تم حذف <bdi>{fmtNumber(r.deleted)}</bdi> عملية.</>);
+      // naf-terms.md «محاسب ناف — الجمل المصحّحة»: العدد ومعدوده بـformatCount.
+      setMsg(`تم الحذف — ${formatCount(Number(r.deleted || 0), COUNT_FORMS.transaction)}.`);
       await load();
     } catch (e) {
       setError(e.message);

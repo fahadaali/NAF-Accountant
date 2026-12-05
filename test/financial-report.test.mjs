@@ -159,7 +159,7 @@ test('اسم الحساب يُهرَّب فلا يكسر متن الرسالة',
 test('ما يتجاوز السقف يُعلَن اقتطاعه', () => {
   const results = Array.from({ length: 400 }, (_, i) => ({ account_name: `ح${i}`, amount: i }));
   const html = renderSection('ميزان المراجعة', { data: { results } }, 'SAR');
-  assert.match(html, /عُرض أول ⁨300⁩ بنداً من ⁨400⁩/);
+  assert.match(html, /البنود المعروضة: ⁨300⁩ من ⁨400⁩/);
 });
 
 test('الفترة بلا حركة تُقال صراحة', () => {

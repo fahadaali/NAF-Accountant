@@ -63,6 +63,24 @@ export function formatMonth(year, monthIndex) {
   return `${year}/${String(monthIndex + 1).padStart(2, '0')}`;
 }
 
+/* العدد ومعدوده — توأم `formatCount` و`COUNT_FORMS` في naf-format (naf-terms.md
+   «العدد والمعدود»). الفئة من Intl.PluralRules("ar")، والصفر يأخذ صيغة other،
+   والرقم معزول الاتجاه. وما تحتاجه رسائل هذه المنصة من الصيغ وحده، حرفياً. */
+const PLURAL = new Intl.PluralRules('ar');
+const INTEGER_FORMAT = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+
+export const COUNT_FORMS = {
+  draft: { one: 'مسودة واحدة', two: 'مسودتان', few: '{n} مسودات', many: '{n} مسودةً', other: '{n} مسودة' },
+  field: { one: 'حقل واحد', two: 'حقلان', few: '{n} حقول', many: '{n} حقلاً', other: '{n} حقل' },
+  page: { one: 'صفحة واحدة', two: 'صفحتان', few: '{n} صفحات', many: '{n} صفحةً', other: '{n} صفحة' },
+};
+
+export function formatCount(value, forms) {
+  const category = PLURAL.select(value);
+  const form = category === 'zero' ? forms.other : forms[category];
+  return form.replace('{n}', isolate(INTEGER_FORMAT.format(value)));
+}
+
 /** رقم غير ماليّ (عدد، نسبة) بفاصلة آلاف. */
 export function formatNumber(value) {
   return NUMBER_FORMAT.format(Number(value || 0));

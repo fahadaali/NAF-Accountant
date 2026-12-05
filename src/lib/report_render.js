@@ -188,7 +188,7 @@ function renderArray(items, currency, depth) {
   // ما اقتُطع يُقال — تقريرٌ ناقص لا يعلن نقصه هو ما نتجنّبه هنا.
   const trimmed =
     items.length > MAX_ROWS
-      ? `<p>عُرض أول ${isolate(formatNumber(MAX_ROWS))} بنداً من ${isolate(
+      ? `<p>البنود المعروضة: ${isolate(formatNumber(MAX_ROWS))} من ${isolate(
           formatNumber(items.length)
         )}.</p>`
       : '';
