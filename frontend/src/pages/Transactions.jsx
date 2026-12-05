@@ -9,6 +9,8 @@ import { Alert, AlertDescription } from '../naf/ui/alert.jsx';
 import { Button } from '../naf/ui/button.jsx';
 import { Input } from '../naf/ui/input.jsx';
 import { Card } from '../naf/ui/card.jsx';
+import { Checkbox } from '../naf/ui/checkbox.jsx';
+import { PageHeader } from '../naf/ui/page-header.jsx';
 import { Select } from '../naf/ui/select.jsx';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../naf/ui/table.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
@@ -126,12 +128,10 @@ export default function Transactions({ isAdmin }) {
         actionLabel="حذف"
         onConfirm={deleteSelected}
       />
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h2 className="text-2xl font-bold text-foreground">العمليات</h2>
-          <p className="text-muted-foreground mt-1">فرز، تصفية، وحذف العمليات</p>
-        </div>
-        <div className="flex items-center gap-2">
+      <PageHeader
+        title="العمليات"
+        description="فرز العمليات وتصفيتها وحذفها"
+        actions={<>
           {isAdmin && selected.size > 0 && (
             <Button variant="destructive" onClick={() => setConfirmOpen(true)} disabled={deleting}>
               <Trash2 size={20} aria-hidden="true" /> حذف المحدّد (<bdi>{fmtNumber(selected.size)}</bdi>)
@@ -145,8 +145,8 @@ export default function Transactions({ isAdmin }) {
             <FileOutput size={20} aria-hidden="true" /> تصدير CSV
           </Button>
           <Button variant="ghost" onClick={load}><RefreshCw size={20} aria-hidden="true" /> تحديث</Button>
-        </div>
-      </div>
+        </>}
+      />
 
       {error && <Alert variant="destructive"><CircleAlert /><AlertDescription>{error}</AlertDescription></Alert>}
       {msg && <Alert variant="success"><CircleCheck /><AlertDescription>{msg}</AlertDescription></Alert>}
@@ -163,7 +163,8 @@ export default function Transactions({ isAdmin }) {
             />
             <Input
               className="w-full ps-10"
-              placeholder="بحث في النص أو رقم وافق"
+              placeholder="البحث في العمليات"
+              aria-label="البحث في العمليات"
               value={filters.q}
               onChange={(e) => setF('q', e.target.value)}
             />
@@ -214,7 +215,7 @@ export default function Transactions({ isAdmin }) {
           {selected.size > 0 && <span>محدّد: <bdi>{fmtNumber(selected.size)}</bdi></span>}
         </div>
         {loading ? (
-          <p className="text-muted-foreground text-center py-8">جارٍ التحميل…</p>
+          <p className="text-muted-foreground text-center py-8">جارٍ التحميل</p>
         ) : rows.length === 0 ? (
           <p className="text-muted-foreground text-center py-8">لا عمليات تطابق المرشّحات. وسّع المدى أو امسح المرشّحات.</p>
         ) : (
@@ -223,7 +224,7 @@ export default function Transactions({ isAdmin }) {
                 <TableRow>
                   {isAdmin && (
                     <TableHead className="w-8">
-                      <input type="checkbox" aria-label="تحديد كل العمليات" checked={allChecked} onChange={toggleAll} />
+                      <Checkbox aria-label="تحديد كل العمليات" checked={allChecked} onChange={toggleAll} />
                     </TableHead>
                   )}
                   <TableHead>#</TableHead>
@@ -231,7 +232,7 @@ export default function Transactions({ isAdmin }) {
                   <TableHead>النص الأصلي</TableHead>
                   <TableHead>المرفق</TableHead>
                   <TableHead>القيد</TableHead>
-                  <TableHead>وافق</TableHead>
+                  <TableHead>المرجع في وافق</TableHead>
                   <TableHead>الحالة</TableHead>
                   <TableHead>التاريخ</TableHead>
                 </TableRow>
@@ -241,7 +242,7 @@ export default function Transactions({ isAdmin }) {
                   <TableRow key={t.id} className="align-top" data-state={selected.has(t.id) ? 'selected' : undefined}>
                     {isAdmin && (
                       <TableCell>
-                        <input type="checkbox" aria-label={`تحديد العملية ${t.id}`} checked={selected.has(t.id)} onChange={() => toggleRow(t.id)} />
+                        <Checkbox aria-label={`تحديد العملية ${t.id}`} checked={selected.has(t.id)} onChange={() => toggleRow(t.id)} />
                       </TableCell>
                     )}
                     <TableCell className="text-foreground tabular-nums"><bdi>{fmtNumber(t.id)}</bdi></TableCell>

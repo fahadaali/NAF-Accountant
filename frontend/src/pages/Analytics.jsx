@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
-import { fmtNumber, fmtAmount, CURRENCY, formatMonth } from '../lib/format.js';
+import { fmtNumber, formatMonth } from '../lib/format.js';
+import { formatSar, isolate } from '../naf/lib/format.js';
 import Money from '../components/Money.jsx';
 import { Alert, AlertDescription } from '../naf/ui/alert.jsx';
 import { CircleAlert } from 'lucide-react';
 import { Card } from '../naf/ui/card.jsx';
+import { PageHeader } from '../naf/ui/page-header.jsx';
+import { Progress } from '../naf/ui/progress.jsx';
 import { Select } from '../naf/ui/select.jsx';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../naf/ui/table.jsx';
 
@@ -15,11 +18,10 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '.
 
 // الأرقام غربية بفاصل آلاف — من lib/format.js لا داخل الصفحة.
 const fmt = (n) => fmtNumber(n);
-// <title> داخل SVG نصّ خالص لا يقبل عنصراً، فتعذّر استعمال Money هنا
-// وحده. البديل «ر.س» هو صيغة الطباعة المعتمدة في naf-terms.md §٥،
-// والتنسيق من naf-format كما في كل موضع آخر. لا يُنسخ هذا النمط إلى
-// نصّ عادي: في الخلية والفقرة يُستعمل Money.
-const fmtAmountText = (n) => `${fmtAmount(n)} ${CURRENCY}`;
+// <title> داخل SVG نصٌّ خالص لا يقبل عنصراً، فلا Money فيه: المبلغ بـformatSar
+// معزولاً بـisolate، كما ينصّ naf-terms.md §٥ لكل نصٍّ لا يقبل عنصراً. وفي
+// الخلية والفقرة يبقى Money وحده.
+const fmtAmountText = (n) => isolate(formatSar(n));
 
 // الشهر من naf-format: «2026/07». أسماء الأشهر العربية ليست صيغة
 // معتمدة لعرض قيمة تاريخ — نصّ عليه توثيق formatMonth في السجلّ.
@@ -44,12 +46,7 @@ function BarList({ title, data, empty }) {
                 <span className="text-foreground truncate ms-2">{d.name}</span>
                 <Money value={d.value} className="text-muted-foreground" />
               </div>
-              <div className="h-2 bg-muted rounded-full overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-chart-2"
-                  style={{ width: `${(d.value / max) * 100}%` }}
-                />
-              </div>
+              <Progress value={d.value} max={max} aria-label={d.name} />
             </div>
           ))}
         </div>
@@ -85,7 +82,10 @@ function TrendChart({ data }) {
   return (
     <Card className="p-6">
       <div className="flex items-center justify-between mb-1 flex-wrap gap-2">
-        <h3 className="font-bold text-foreground">الاتجاه الشهري</h3>
+        <div>
+          <h3 className="font-bold text-foreground">الاتجاه الشهري</h3>
+          <p className="text-sm text-muted-foreground">الإيرادات والمصروفات شهرياً</p>
+        </div>
         {/* الأسطورة: الهوية لا تعتمد على اللون وحده */}
         <div className="flex items-center gap-4 text-sm">
           <span className="flex items-center gap-2">
@@ -101,7 +101,7 @@ function TrendChart({ data }) {
 
       <div className="overflow-x-auto">
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-lg" role="img"
-             aria-label="اتجاه الإيرادات والمصروفات شهرياً">
+             aria-label="الإيرادات والمصروفات شهرياً">
           {/* شبكة خافتة */}
           {ticks.map((t) => (
             <g key={t}>
@@ -124,10 +124,10 @@ function TrendChart({ data }) {
           {data.map((d, i) => (
             <g key={d.month}>
               <circle cx={x(i)} cy={y(d.revenue)} r="4" className="fill-chart-2 stroke-card" strokeWidth="2">
-                <title>{`${monthLabel(d.month)} — إيرادات ${fmtAmountText(d.revenue)}`}</title>
+                <title>{`${isolate(monthLabel(d.month))} — الإيرادات ${fmtAmountText(d.revenue)}`}</title>
               </circle>
               <circle cx={x(i)} cy={y(d.expenses)} r="4" className="fill-chart-3 stroke-card" strokeWidth="2">
-                <title>{`${monthLabel(d.month)} — مصروفات ${fmtAmountText(d.expenses)}`}</title>
+                <title>{`${isolate(monthLabel(d.month))} — المصروفات ${fmtAmountText(d.expenses)}`}</title>
               </circle>
               <text x={x(i)} y={H - 12} textAnchor="middle"
                     className="fill-muted-foreground text-xs">
@@ -139,9 +139,10 @@ function TrendChart({ data }) {
       </div>
 
       {/* تسمية مباشرة للقيمة الأخيرة بدل رقم فوق كل نقطة */}
-      <div className="flex gap-6 text-sm mt-2 text-muted-foreground">
-        <span>آخر شهر — إيرادات: <Money value={last.revenue} className="text-foreground font-bold" /></span>
-        <span>مصروفات: <Money value={last.expenses} className="text-foreground font-bold" /></span>
+      <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm mt-2 text-muted-foreground">
+        <span className="font-semibold text-foreground">الشهر الأخير</span>
+        <span>الإيرادات: <Money value={last.revenue} className="text-foreground font-bold" /></span>
+        <span>المصروفات: <Money value={last.expenses} className="text-foreground font-bold" /></span>
       </div>
     </Card>
   );
@@ -170,12 +171,11 @@ export default function Analytics() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h2 className="text-2xl font-bold text-foreground">التحليلات</h2>
-          <p className="text-muted-foreground mt-1">نظرة على المصروفات والإيرادات وأكبر الموردين</p>
-        </div>
-        {/* أرقام غربية — naf-terms.md §٥ */}
+      <PageHeader
+        title="التحليلات"
+        description="المصروفات والإيرادات وأكبر الموردين"
+        actions={
+        /* أرقام غربية — naf-terms.md §٥ */
         <Select
           wrapperClassName="w-auto"
           value={months}
@@ -185,12 +185,13 @@ export default function Analytics() {
           <option value={6}>آخر 6 أشهر</option>
           <option value={12}>آخر 12 شهراً</option>
         </Select>
-      </div>
+        }
+      />
 
       {error && <Alert variant="destructive"><CircleAlert /><AlertDescription>{error}</AlertDescription></Alert>}
 
       {loading ? (
-        <p className="text-muted-foreground">جارٍ التحميل…</p>
+        <p className="text-muted-foreground">جارٍ التحميل</p>
       ) : (
         <>
           <TrendChart data={data?.monthly || []} />
@@ -223,11 +224,11 @@ export default function Analytics() {
                   <TableBody>
                     {data.monthly.map((m) => (
                       <TableRow key={m.month}>
-                        <TableCell className="text-foreground">{monthLabel(m.month)}</TableCell>
-                        <TableCell className="tabular-nums text-foreground"><bdi>{fmt(m.revenue)}</bdi></TableCell>
-                        <TableCell className="tabular-nums text-foreground"><bdi>{fmt(m.expenses)}</bdi></TableCell>
-                        <TableCell className="tabular-nums font-semibold text-foreground">
-                          <bdi>{fmt(m.revenue - m.expenses)}</bdi>
+                        <TableCell className="text-foreground"><bdi>{monthLabel(m.month)}</bdi></TableCell>
+                        <TableCell className="text-foreground"><Money value={m.revenue} /></TableCell>
+                        <TableCell className="text-foreground"><Money value={m.expenses} /></TableCell>
+                        <TableCell className="font-semibold text-foreground">
+                          <Money value={m.revenue - m.expenses} />
                         </TableCell>
                       </TableRow>
                     ))}

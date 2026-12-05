@@ -90,7 +90,7 @@ export default function MediaViewer({ mediaKey }) {
       </Button>
       {open && (
         <div className="mt-2">
-          {loading && <span className="text-muted-foreground text-xs">جارٍ التحميل…</span>}
+          {loading && <span className="text-muted-foreground text-xs">جارٍ التحميل</span>}
           {error && <span className="text-destructive text-xs">{error}</span>}
           {media && isAudio && <audio controls src={media.url} className="w-full max-w-xs" />}
           {media && isPdf && (

@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import Amount from '../components/Amount.jsx';
-import { fmtNumber } from '../lib/format.js';
+import { fmtNumber, formatMonth } from '../lib/format.js';
 import { Select } from '../naf/ui/select.jsx';
 import { Alert, AlertDescription } from '../naf/ui/alert.jsx';
 import { CircleAlert, CircleCheck, CircleSlash } from 'lucide-react';
 import { Button } from '../naf/ui/button.jsx';
 import { Input } from '../naf/ui/input.jsx';
 import { Card } from '../naf/ui/card.jsx';
+import { PageHeader } from '../naf/ui/page-header.jsx';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../naf/ui/table.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import { Badge } from '../naf/ui/badge.jsx';
@@ -21,7 +22,13 @@ const TYPE_AR = {
   sales_invoice: 'فاتورة مبيعات',
 };
 
-/** ملخّص القالب — المبلغ عبر Amount: الريال بالرمز U+20C1، وغيره برمزه الدولي. */
+/** الشهر «2026-07» من الخادم بصيغة naf-format «2026/07». */
+function monthOf(ym) {
+  const [y, m] = String(ym).split('-');
+  return formatMonth(new Date(Number(y), Number(m) - 1, 1));
+}
+
+/** ملخّص العملية المتكرّرة — المبلغ عبر Amount: الريال بالرمز U+20C1، وغيره برمزه الدولي. */
 function TemplateSummary({ json }) {
   let r;
   try {
@@ -85,24 +92,22 @@ export default function Recurring() {
         <ConfirmDialog
           open={!!pending}
           onOpenChange={(v) => !v && setPending(null)}
-          title="حذف القالب"
+          title="حذف العملية المتكرّرة"
           description={<>سيتوقّف إنشاء العملية المتكرّرة «<bdi>{pending.label}</bdi>» شهرياً. العمليات التي أُنشئت من قبل تبقى كما هي.</>}
           actionLabel="حذف"
           onConfirm={() => run(() => api.deleteRecurring(pending.id), 'تم الحذف.')}
         />
       )}
-      <div>
-        <h2 className="text-2xl font-bold text-foreground">العمليات المتكرّرة</h2>
-        <p className="text-muted-foreground mt-1">
-          عمليات تُنشأ تلقائياً كل شهر (الإيجار، الرواتب…) في اليوم المحدّد
-        </p>
-      </div>
+      <PageHeader
+        title="العمليات المتكرّرة"
+        description="عمليات تُنشأ تلقائياً كل شهر (الإيجار، الرواتب…) في اليوم المحدّد"
+      />
 
       {error && <Alert variant="destructive"><CircleAlert /><AlertDescription>{error}</AlertDescription></Alert>}
       {msg && <Alert variant="success"><CircleCheck /><AlertDescription>{msg}</AlertDescription></Alert>}
 
       <Card className="p-6">
-        <h3 className="font-bold text-foreground mb-1">إنشاء قالب متكرّر</h3>
+        <h3 className="font-bold text-foreground mb-1">إنشاء عملية متكرّرة</h3>
         <p className="text-muted-foreground text-sm mb-4">
           اختر عملية سابقة لتُستنسخ شهرياً — يُستخدم نفس الحسابات والمبالغ والمورّد، ويتغيّر التاريخ فقط.
         </p>
@@ -113,7 +118,7 @@ export default function Recurring() {
             run(async () => {
               await api.addRecurring(form);
               setForm({ transaction_id: '', label: '', day_of_month: 1 });
-            }, 'تم إنشاء القالب المتكرّر.');
+            }, 'تم إنشاء العملية المتكرّرة.');
           }}
         >
           <Select
@@ -176,7 +181,7 @@ export default function Recurring() {
                     <TableCell className="text-foreground text-sm"><TemplateSummary json={r.template_json} /></TableCell>
                     <TableCell className="text-foreground tabular-nums"><bdi>{fmtNumber(r.day_of_month)}</bdi></TableCell>
                     <TableCell className="text-muted-foreground text-sm">
-                      {r.last_run_ym ? <bdi>{r.last_run_ym}</bdi> : 'لم يُنفّذ بعد'}
+                      {r.last_run_ym ? <bdi>{monthOf(r.last_run_ym)}</bdi> : 'لم يُنفّذ بعد'}
                     </TableCell>
                     <TableCell>
                       <Badge variant={r.is_active ? 'success' : 'default'}>

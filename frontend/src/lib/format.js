@@ -19,13 +19,15 @@ export {
   formatMonth,
   formatDateTime,
   isolate,
+  formatSar,
+  formatUsd,
+  formatCurrency,
 } from '../naf/lib/format.js';
 
 import { formatNumber, formatAmount, formatDate, formatDateTime } from '../naf/lib/format.js';
 
 export const fmtNumber = (n) => formatNumber(Number(n || 0));
 export const fmtAmount = (n) => formatAmount(Number(n || 0));
-export const CURRENCY = 'ر.س';
 
 /** تواريخ D1 تُخزَّن UTC بلا لاحقة، فتُضاف قبل التحويل. */
 function toUtc(value) {
