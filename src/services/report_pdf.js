@@ -42,22 +42,22 @@ export function buildReportDocument({ title, bodyHtml }) {
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=block" rel="stylesheet">
 <style>
   /* قيم حرفيّة — استثناء الطباعة، انظر التعليق أعلى الدالة.
-     النسخ من الوضع الفاتح في naf-theme.css:
-       --card                oklch(1.0000 0 0)
-       --foreground          oklch(0.3211 0 0)
-       --muted               oklch(0.9846 0.0017 247.8389)
-       --secondary           oklch(0.9670 0.0029 264.5419)
-       --muted-foreground    oklch(0.5250 0.0234 264.3637)
-       --border              oklch(0.8853 0 0)
-       --primary             oklch(0.5700 0.0904 80.9413)   لون التمييز الوحيد: خطّ الترويسة
+     النسخ من الوضع الفاتح في naf-theme.css (naf-ui v2.16.0):
+       --card                oklch(0.9950 0.0010 250.0000)
+       --foreground          oklch(0.2350 0.0120 260.0000)
+       --muted / --secondary oklch(0.9550 0.0030 250.0000)   صفّ المجموعة، وخلفية صفّ العناوين
+       --muted-foreground    oklch(0.5000 0.0120 260.0000)
+       --border              oklch(0.8700 0.0040 250.0000)
+       --primary             oklch(0.3000 0.0350 255.0000)   لون المستند الوحيد: خطّ الترويسة وخطّ صفّ العناوين
        --primary-soft        color-mix(--primary 14%, --card)  صفّ النتيجة
        --destructive-strong  oklch(0.5430 0.2078 25.3313)   المبلغ السالب (مع إشارته)
-       --destructive-soft    color-mix(--destructive 14%, --card) */
+       --destructive-soft    color-mix(--destructive 14%, --card)
+     والتمييز في المستند ‎--primary‎ لا ‎--emphasis‎ ولا ‎--mark-*‎ (CLAUDE.md §١). */
   @page { size: A4; margin: 16mm 14mm 18mm; }
-  html { background: oklch(1.0000 0 0); }
+  html { background: oklch(0.9950 0.0010 250.0000); }
   body {
     margin: 0;
-    color: oklch(0.3211 0 0);
+    color: oklch(0.2350 0.0120 260.0000);
     font-family: 'IBM Plex Sans Arabic', sans-serif;
     font-size: 10pt;
     line-height: 1.7;
@@ -71,12 +71,12 @@ export function buildReportDocument({ title, bodyHtml }) {
     gap: 12pt;
     padding-block-end: 10pt;
     margin-block-end: 14pt;
-    border-block-end: 2pt solid oklch(0.5700 0.0904 80.9413);
+    border-block-end: 2pt solid oklch(0.3000 0.0350 255.0000);
   }
   .mark { width: 46pt; height: 46pt; flex: none; }
-  .org { font-size: 9pt; font-weight: 500; color: oklch(0.5250 0.0234 264.3637); }
+  .org { font-size: 9pt; font-weight: 500; color: oklch(0.5000 0.0120 260.0000); }
   h1 { font-size: 18pt; font-weight: 700; margin: 0; line-height: 1.5; }
-  .period { font-size: 10pt; color: oklch(0.5250 0.0234 264.3637); }
+  .period { font-size: 10pt; color: oklch(0.5000 0.0120 260.0000); }
 
   section { margin-block-end: 16pt; }
   h2 { font-size: 13pt; font-weight: 700; margin: 0 0 6pt; break-after: avoid; }
@@ -86,11 +86,11 @@ export function buildReportDocument({ title, bodyHtml }) {
   table.fin thead { display: table-header-group; } /* الرأس يتكرّر في كل صفحة */
   table.fin th {
     font-weight: 600;
-    background: oklch(0.9670 0.0029 264.5419);
-    border-block-end: 1pt solid oklch(0.8853 0 0);
+    background: oklch(0.9550 0.0030 250.0000);
+    border-block-end: 1pt solid oklch(0.3000 0.0350 255.0000);
     padding: 5pt 6pt;
   }
-  table.fin td { padding: 3pt 6pt; border-block-end: 0.5pt solid oklch(0.8853 0 0); vertical-align: top; }
+  table.fin td { padding: 3pt 6pt; border-block-end: 0.5pt solid oklch(0.8700 0.0040 250.0000); vertical-align: top; }
   table.fin tr { break-inside: avoid; }
   /* عنوان المجموعة لا يبقى وحده أسفل الصفحة وبنوده في التالية. */
   tr.grp { break-after: avoid; }
@@ -103,23 +103,23 @@ export function buildReportDocument({ title, bodyHtml }) {
   tr.grp td {
     font-weight: 700;
     padding-block-start: 8pt;
-    background: oklch(0.9846 0.0017 247.8389);
+    background: oklch(0.9550 0.0030 250.0000);
   }
   tr.grp2 td { font-weight: 600; background: none; }
-  tr.sub td { font-weight: 600; border-block-start: 1pt solid oklch(0.8853 0 0); }
+  tr.sub td { font-weight: 600; border-block-start: 1pt solid oklch(0.8700 0.0040 250.0000); }
   tr.res td {
     font-weight: 700;
-    background: color-mix(in oklab, oklch(0.5700 0.0904 80.9413) 14%, oklch(1.0000 0 0));
-    border-block: 1pt solid oklch(0.8853 0 0);
+    background: color-mix(in oklab, oklch(0.3000 0.0350 255.0000) 14%, oklch(0.9950 0.0010 250.0000));
+    border-block: 1pt solid oklch(0.8700 0.0040 250.0000);
   }
   td.neg { color: oklch(0.5430 0.2078 25.3313); }
 
   .alert {
     padding: 6pt 10pt;
     border-inline-start: 3pt solid oklch(0.5430 0.2078 25.3313);
-    background: color-mix(in oklab, oklch(0.5930 0.2078 25.3313) 14%, oklch(1.0000 0 0));
+    background: color-mix(in oklab, oklch(0.5930 0.2078 25.3313) 14%, oklch(0.9950 0.0010 250.0000));
   }
-  .note { font-size: 8.5pt; color: oklch(0.5250 0.0234 264.3637); margin: 4pt 0 0; }
+  .note { font-size: 8.5pt; color: oklch(0.5000 0.0120 260.0000); margin: 4pt 0 0; }
   /* العارض العام (شكل غير معروف): العنوان من عنده. */
   .plain ul { margin: 2pt 0; padding-inline-start: 16pt; }
   .plain li { margin: 2pt 0; break-inside: avoid; }
@@ -128,9 +128,9 @@ export function buildReportDocument({ title, bodyHtml }) {
   .doc-foot {
     margin-block-start: 18pt;
     padding-block-start: 6pt;
-    border-block-start: 0.5pt solid oklch(0.8853 0 0);
+    border-block-start: 0.5pt solid oklch(0.8700 0.0040 250.0000);
     font-size: 8pt;
-    color: oklch(0.5250 0.0234 264.3637);
+    color: oklch(0.5000 0.0120 260.0000);
   }
   .doc-foot p { margin: 0; }
 </style>
@@ -140,7 +140,7 @@ export function buildReportDocument({ title, bodyHtml }) {
 }
 
 const PAGE_FOOTER =
-  '<div dir="ltr" style="width:100%;text-align:center;font-size:8pt;color:oklch(0.5250 0.0234 264.3637);' +
+  '<div dir="ltr" style="width:100%;text-align:center;font-size:8pt;color:oklch(0.5000 0.0120 260.0000);' +
   'font-family:sans-serif;"><span class="pageNumber"></span> / <span class="totalPages"></span></div>';
 
 /**
