@@ -31,6 +31,7 @@ import {
   downloadTelegramFile,
   diagnoseWebhook,
 } from '../services/telegram.js';
+import { COUNT_FORMS, formatCount } from './format.js';
 import { transcribeAudio } from '../services/transcription.js';
 import {
   analyzeTransaction,
@@ -657,7 +658,7 @@ function formatProbeReport(report) {
       const found = Object.keys(d.attachmentLike || {});
       const sub = d.subPath ? `\n   فرعي: ${mark(d.subPath.status)} ${d.subPath.status}` : '';
       return (
-        `• <b>${label}</b> (${d.fields.length} حقلاً)` +
+        `• <b>${label}</b> (${formatCount(d.fields.length, COUNT_FORMS.field)})` +
         `\n   حقول المرفقات: ${found.length ? found.join(', ') : 'لا شيء'}${sub}`
       );
     })
@@ -737,7 +738,7 @@ async function formatHealthReport(env, chatId) {
     '',
     `<b>ما يلزم لإتمام عملية</b>`,
     `${mark(!dbError)} قاعدة البيانات: ${dbError ? dbError : 'تعمل'}`,
-    `${mark(accounts > 0)} شجرة الحسابات: ${iso(accounts)} حساباً قابلاً للترحيل`,
+    `${mark(accounts > 0)} شجرة الحسابات — الحسابات القابلة للترحيل: ${iso(accounts)}`,
     state(!!env.CLAUDE_API_KEY, 'مفتاح التحليل مضبوط', 'مفتاح التحليل غير مضبوط'),
     state(!!env.WAFEQ_API_KEY, 'مفتاح وافق مضبوط', 'مفتاح وافق غير مضبوط'),
     '',
@@ -1178,7 +1179,7 @@ async function handleTelegramMessage(env, message, isEdited = false) {
           transactionId: txId,
           action: 'album_merged',
           status: 'info',
-          errorDetails: `${items.length} صفحات في طلب واحد`,
+          errorDetails: `${formatCount(items.length, COUNT_FORMS.page)} في طلب واحد`,
         });
       }
     }
@@ -1391,13 +1392,13 @@ async function handleTelegramMessage(env, message, isEdited = false) {
           await setConversationState(env.DB, chatId, {
             kind: 'confirm_delete',
             bulk: items.map((d) => ({ docType: d.docType, id: d.id })),
-            label: `${count} مسودة`,
+            label: formatCount(count, COUNT_FORMS.draft),
           });
           await updateTransaction(env.DB, txId, { status: 'awaiting_info' });
           await sendTelegramMessage(
             env,
             chatId,
-            `⚠️ <b>تأكيد حذف جماعي</b>\n\nسيتم حذف <b>${iso(count)}</b> مسودة من وافق:\n${preview}` +
+            `⚠️ <b>تأكيد حذف جماعي</b>\n\nتُحذف هذه المسودات من وافق — عددها: <b>${iso(count)}</b>:\n${preview}` +
               `${count > 10 ? `\n… و${iso(count - 10)} غيرها` : ''}\n\n` +
               ((partial || []).length
                 ? `بلغ الجلب سقف الصفحات في: ${partial.join('، ')} — قد تبقى مسودات لم تُجلب.\n\n`

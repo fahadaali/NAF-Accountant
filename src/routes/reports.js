@@ -236,7 +236,9 @@ export async function generateAndSendReport(env) {
     ? `<p><strong>تنبيه:</strong> بلغ الجلب سقف الصفحات في: ${partial.join('، ')}. ` +
       `العدد أعلاه أدنى من الحقيقي.</p>`
     : '';
-  const shownNote = items.length > 100 ? `<p>يُعرض أول 100 مستند من ${count}.</p>` : '';
+  const shownNote = items.length > 100
+    ? `<p>المستندات المعروضة: ${isolate('100')} من ${isolate(count)}.</p>`
+    : '';
 
   const contentHtml =
     `<h2>التقرير المحاسبي — ${monthLabel}</h2>` +
