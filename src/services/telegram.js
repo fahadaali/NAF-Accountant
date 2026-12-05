@@ -510,13 +510,13 @@ export async function runWebhookWatchdog(env) {
   if (repaired && !urlWrong) {
     await notifyAdmins(
       env,
-      `🔧 <b>أُعيد تسجيل الويبهوك تلقائياً</b>\n\n` +
+      `⚠️ <b>أُعيد تسجيل الويبهوك تلقائياً</b>\n\n` +
         `صار يستقبل ضغطات الأزرار في المحادثة (قائمة المسودات وأزرار التعديل والحذف).`
     );
   } else if (repaired) {
     await notifyAdmins(
       env,
-      `🔧 <b>صُحّح رابط الويبهوك تلقائياً</b>\n\n` +
+      `⚠️ <b>صُحّح رابط الويبهوك تلقائياً</b>\n\n` +
         `كان: <code>${registered || 'غير مسجّل'}</code>\n` +
         `صار: <code>${expected}</code>\n\n` +
         `الرسائل التي لم تصل خلال الانقطاع تُسلَّم الآن.`
@@ -524,7 +524,7 @@ export async function runWebhookWatchdog(env) {
   } else if (!report.healthy) {
     await notifyAdmins(
       env,
-      `🚨 <b>قناة تليجرام الواردة معطّلة</b>\n\n` +
+      `❌ <b>قناة تليجرام الواردة معطّلة</b>\n\n` +
         report.problems.map((p) => `• ${p}`).join('\n') +
         `\n\nالمنصة لا تستقبل رسائل. راجع «حالة تليجرام» في اللوحة.`
     );

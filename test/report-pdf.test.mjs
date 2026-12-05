@@ -152,7 +152,7 @@ test('تعذّر الملف لا يمنع الرسالة، ويُذكر سببه
     assert.equal(result.fileUrl, null);
     const content = net.message().content;
     assert.match(content, /تعذّر إنشاء ملف PDF/);
-    assert.match(content, /10\.00 ر\.س/, 'متن التقرير نُشر كاملاً');
+    assert.match(content, /10\.00\u00A0ر\.س/, 'متن التقرير نُشر كاملاً');
     assert.ok(!net.calls.some((c) => c.href.includes('/attachments.json')), 'لا رفع بلا ملف');
   } finally {
     net.restore();
@@ -182,7 +182,7 @@ const pdfBody = (sections, extra = {}) =>
 test('الأرباح والخسائر جدولٌ بأعمدة الأشهر ثم الإجمالي', () => {
   const html = pdfBody([{ title: 'الأرباح والخسائر', data: FIXTURE.profit_and_loss }]);
   assert.match(html, /<table class="fin">/);
-  assert.match(html, /<th class="num">يوليو<\/th><th class="num">أغسطس<\/th><th class="num">سبتمبر<\/th><th class="num">الإجمالي<\/th>/);
+  assert.match(html, /<th class="num">2026\/07<\/th><th class="num">2026\/08<\/th><th class="num">2026\/09<\/th><th class="num">الإجمالي<\/th>/);
   assert.match(html, /إجمالي الإيرادات/);
   assert.match(html, /<tr class="res">.*صافي الربح/);
 });
@@ -197,7 +197,7 @@ test('ميزان المراجعة جدولٌ بالأرصدة الأربعة و�
 
 test('المبلغ السالب: الرقم معزول LTR فتبقى الإشارة قبله، وله صنف لا لون وحده', () => {
   const html = pdfBody([{ title: 'الأرباح والخسائر', data: FIXTURE.profit_and_loss }]);
-  assert.match(html, /<td class="num neg"><span dir="ltr">-565\.00<\/span> ر\.س<\/td>/);
+  assert.match(html, /<td class="num neg"><span dir="ltr">-565\.00<\/span>\u00A0ر\.س<\/td>/);
   assert.ok(!html.includes('⃁'), 'لا رمز ريال في المطبوع');
 });
 
@@ -227,7 +227,7 @@ test('القسم المتعذّر يُعلن في الملف، والشكل ال
     { title: 'الأرباح والخسائر', data: { results: [{ account_name: 'أتعاب', amount: '9.00' }] } },
   ]);
   assert.match(html, /class="alert"><strong>تعذّر جلب هذا القسم:<\/strong> down/);
-  assert.match(html, /9\.00 ر\.س/);
+  assert.match(html, /9\.00\u00A0ر\.س/);
 });
 
 test('الترويسة: الشعار إن وُجد، والفترة، وتاريخ الإصدار', () => {

@@ -25,7 +25,7 @@
 // ============================================================================
 
 import { formatMoney } from './currency.js';
-import { AR_MONTHS, asNumber, escapeHtml, formatDate, isolate } from './format.js';
+import { asNumber, escapeHtml, formatDate, formatMonth, isolate } from './format.js';
 
 const MAX_DEPTH = 8; // حارسٌ من بنية دائرية أو عميقة بلا طائل.
 
@@ -127,7 +127,7 @@ export function childLines(node, isLine) {
 // الأرباح والخسائر — أعمدة زمنية
 // ---------------------------------------------------------------------------
 
-/** عنوان العمود: اسم الشهر حين يغطّي شهراً كاملاً، وإلا تسمية وافق. */
+/** عنوان العمود: الشهر «2026/07» حين يغطّي شهراً كاملاً، وإلا تسمية وافق. */
 function columnTitle(column) {
   const meta = isObj(column.metadata) ? column.metadata : {};
   const from = /^(\d{4})-(\d{2})-01/.exec(String(meta.from_date || ''));
@@ -136,7 +136,7 @@ function columnTitle(column) {
     const year = Number(from[1]);
     const month = Number(from[2]) - 1;
     const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-    if (Number(to[3]) === lastDay) return AR_MONTHS[month];
+    if (Number(to[3]) === lastDay) return formatMonth(year, month);
   }
   return hasText(column.label) ? text(column.label) : '';
 }

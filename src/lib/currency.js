@@ -14,7 +14,7 @@
 // وإن لم يتوفّر أيٌّ منها، يُسأل المستخدم — ولا يُخمَّن سعر.
 // ============================================================================
 
-import { formatAmount, isolate } from './format.js';
+import { formatCurrency, formatSar, formatUsd, isolate } from './format.js';
 
 /** العملة الأساسية للدفاتر ما لم يُضبط غير ذلك. */
 export const DEFAULT_BASE_CURRENCY = 'SAR';
@@ -163,12 +163,15 @@ export function toBaseAmount(amount, rate) {
 /**
  * مبلغ مُنسَّق بعملته، معزولاً اتجاهياً، لأسطح الطرف الثالث.
  *
- * الريال يظهر بالبديل النصّي «ر.س» لا برمز U+20C1: تليجرام وبيسكامب لا
- * يحمّلان خط الرمز، فيظهر مربّع فارغ مكانه — وهو نفس سبب استعمال البديل في
- * المستندات المطبوعة. والعملات الأخرى ترافقها رموزها الدولية، فلا تلتبس.
+ * الريال بـ`formatSar` («12,400.00 ر.س») لا برمز U+20C1: تليجرام وبيسكامب لا
+ * يحمّلان خط الرمز (CLAUDE.md §٨). والدولار بـ`formatUsd`، وما سواهما برمزه
+ * الدولي بـ`formatCurrency` — كما في naf-format.
  *
  * ⛔ ليست لواجهة اللوحة — هناك يُعرض المبلغ عبر `Money` من `naf-currency`.
  */
 export function formatMoney(amount, currency) {
-  return isolate(`${formatAmount(amount)} ${currency === 'SAR' ? 'ر.س' : currency}`);
+  const code = String(currency || 'SAR').toUpperCase();
+  if (code === 'SAR') return isolate(formatSar(amount));
+  if (code === 'USD') return isolate(formatUsd(amount));
+  return isolate(formatCurrency(amount, code));
 }

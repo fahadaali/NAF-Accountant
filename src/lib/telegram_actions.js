@@ -155,22 +155,24 @@ function shortLabel(t) {
 export function documentCardText(t, status = undefined) {
   const r = t.result;
   const { cur, rate, sub, lines } = documentFigures(r);
-  const contactLabel = r.type === 'sales_invoice' ? '👤 العميل' : '🏢 المورّد';
+  const contactLabel = r.type === 'sales_invoice' ? 'العميل' : 'المورّد';
   const out = [`<b>${describeType(r.type)}</b>`, ''];
   if (r.summary) out.push(r.summary);
-  out.push(`📅 التاريخ: ${iso(r.date || '—')}`);
+  out.push(`التاريخ: ${iso(r.date || '—')}`);
   if (r.type !== 'manual_journal') out.push(`${contactLabel}: ${r.contact_name ? iso(r.contact_name) : 'غير محدّد'}`);
-  if (r.invoice_number) out.push(`🔢 رقم الفاتورة: ${iso(r.invoice_number)}`);
+  if (r.invoice_number) out.push(`رقم الفاتورة: ${iso(r.invoice_number)}`);
   out.push('', ...lines, '');
   if (r.type === 'manual_journal') {
-    out.push(`💰 الإجمالي: ${formatMoney(sub, cur)}`);
+    out.push(`الإجمالي: ${formatMoney(sub, cur)}`);
   } else {
-    out.push(`💰 قبل الضريبة: ${formatMoney(sub, cur)}`);
-    out.push(rate > 0 ? `➕ الضريبة: ${iso(rate + '%')}` : 'بدون ضريبة');
+    out.push(`قبل الضريبة: ${formatMoney(sub, cur)}`);
+    // «نسبة الضريبة» لا «الضريبة» وحدها ولا «بدون ضريبة» (naf-terms.md «المصطلحات المحاسبية»):
+    // نسبةٌ صفرية في المستند لا تقول وحدها أهي معفاة أم خاضعة لنسبة الصفر.
+    out.push(`نسبة الضريبة: ${iso(rate + '%')}`);
   }
-  out.push(`🧾 المرجع في وافق: ${iso(t.wafeqId)}`);
+  out.push(`المرجع في وافق: ${iso(t.wafeqId)}`);
   if (status !== undefined) {
-    out.push(`📌 الحالة في وافق: ${statusLabel(t, status)}`);
+    out.push(`الحالة في وافق: ${statusLabel(t, status)}`);
     if (!isEditable(t, status) && status !== 'DELETED') {
       out.push('', 'اعتُمدت في وافق، فتعديلها أو حذفها من وافق نفسه.');
     }
@@ -272,7 +274,7 @@ export async function showSearchResults(env, chatId, query) {
       `لم أجد عملية مُرحّلة تطابق «${q}». جرّب اسم المورّد أو جزءاً من الوصف، أو تصفّح /drafts.`
     );
   }
-  return sendTelegramMessage(env, chatId, `🔎 نتائج «${q}» — ${iso(found.length)}:`, {
+  return sendTelegramMessage(env, chatId, `نتائج «${q}»: ${iso(found.length)}`, {
     replyMarkup: {
       inline_keyboard: found.map((t) => [{ text: `${describeType(t.result.type)} · ${shortLabel(t)}`.slice(0, 64), callback_data: `d:v:${t.id}` }]),
     },
@@ -372,7 +374,7 @@ export async function handleCallbackQuery(env, cq) {
       await sendTelegramMessage(
         env,
         chatId,
-        `✏️ <b>تعديل ${describeType(t.result.type)}</b>\n${shortLabel(t)}\n\n` +
+        `❓ <b>تعديل ${describeType(t.result.type)}</b>\n${shortLabel(t)}\n\n` +
           `أرسل التعديل المطلوب — مثل: <code>عدّل المبلغ إلى 600</code> أو ` +
           `<code>خلّه بدون ضريبة</code>. أو «جديد» للإلغاء.`
       );
@@ -387,7 +389,7 @@ export async function handleCallbackQuery(env, cq) {
         chatId,
         target,
         `⚠️ <b>تأكيد الحذف</b>\n\nسيُحذف من وافق:\n${describeType(t.result.type)} — ${shortLabel(t)}\n` +
-          `🧾 ${iso(t.wafeqId)}\n\nلا رجعة في هذا الإجراء.`,
+          `المرجع في وافق: ${iso(t.wafeqId)}\n\nلا رجعة في هذا الإجراء.`,
         {
           inline_keyboard: [
             [
@@ -408,7 +410,7 @@ export async function handleCallbackQuery(env, cq) {
         env,
         chatId,
         messageId,
-        `🗑️ <b>تم الحذف من وافق</b>\n\n${describeType(t.result.type)} — ${shortLabel(t)}`,
+        `✅ <b>تم الحذف من وافق</b>\n\n${describeType(t.result.type)} — ${shortLabel(t)}`,
         { inline_keyboard: [[{ text: 'رجوع إلى القائمة', callback_data: 'd:l:0' }]] }
       );
       return;
@@ -423,6 +425,6 @@ export async function handleCallbackQuery(env, cq) {
       errorDetails: `${cq.data}: ${msg}`,
     });
     await answerCallbackQuery(env, cq.id, 'تعذّر تنفيذ الإجراء');
-    await sendTelegramMessage(env, chatId, `⚠️ تعذّر تنفيذ الإجراء: ${msg}`).catch(() => {});
+    await sendTelegramMessage(env, chatId, `❌ تعذّر تنفيذ الإجراء: ${msg}`).catch(() => {});
   }
 }
