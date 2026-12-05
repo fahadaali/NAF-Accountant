@@ -100,7 +100,7 @@ export default function Recurring() {
       )}
       <PageHeader
         title="العمليات المتكرّرة"
-        description="عمليات تُنشأ تلقائياً كل شهر (الإيجار، الرواتب…) في اليوم المحدّد"
+        description="عمليات تُنشأ تلقائياً كل شهر في اليوم المحدّد"
       />
 
       {error && <Alert variant="destructive"><CircleAlert /><AlertDescription>{error}</AlertDescription></Alert>}
