@@ -1,15 +1,12 @@
-/* من سجلّ ناف: fahadaali/naf-ui — العنصر «badge».
-   حُوّل من TypeScript إلى JavaScript فحسب (المنصة بلا TS): حُذفت
-   التعليقات النوعية ووسائط forwardRef النوعية وكتل interface،
-   وعُدّلت مسارات الاستيراد. لا سطر منطق تغيّر.
+/* من سجلّ ناف: fahadaali/naf-ui — الملف registry/naf/ui/badge.tsx.
+   حُوّل من TypeScript إلى JavaScript آلياً (المنصة بلا TS) بـtypescript.transpileModule:
+   حُذفت الأنواع وحدها، وعُدّلت مسارات الاستيراد. لا سطر منطق تغيّر.
    لا تعدّل هذا الملف — أي تغيير يحدث في السجلّ أولاً. */
 
-import * as React from "react"
-import { Slot } from "@radix-ui/react-slot"
-import { cva } from "class-variance-authority"
-
-import { cn } from "../lib/utils.js"
-
+import * as React from "react";
+import { Slot } from "@radix-ui/react-slot";
+import { cva } from "class-variance-authority";
+import { cn } from "../lib/utils.js";
 // الشارة تُبلّغ عن حالة، ولا تُنقَر. ما يُنقَر زرّ.
 //
 // الخلفية ‎--*-soft‎ والنصّ والأيقونة ‎--*-strong‎. الاقتران مقصود:
@@ -22,39 +19,26 @@ import { cn } from "../lib/utils.js"
 // يوشك المستخدم أن يفقده، حيث الثقل هو المقصود.
 //
 // إلزامي: لا تعتمد على اللون وحده — كل شارة حالة أيقونة ونصّ معاً.
-const badgeVariants = cva(
-  cn(
-    "inline-flex items-center gap-1.5 whitespace-nowrap",
-    "rounded-full px-3 py-1 text-xs font-semibold",
-    "[&_svg]:size-4 [&_svg]:shrink-0"
-  ),
-  {
+const badgeVariants = cva(cn("inline-flex items-center gap-1.5 whitespace-nowrap", "rounded-full px-3 py-1 text-xs font-semibold", "[&_svg]:size-4 [&_svg]:shrink-0"), {
     variants: {
-      variant: {
-        default: "bg-muted text-muted-foreground",
-        info: "bg-info-soft text-info-strong",
-        success: "bg-success-soft text-success-strong",
-        warning: "bg-warning-soft text-warning-strong",
-        destructive: "bg-destructive-soft text-destructive-strong",
-        primary: "bg-primary-soft text-primary-strong",
-        destructiveSolid: "bg-destructive text-destructive-foreground",
-        outline: "border border-border text-foreground",
-      },
+        variant: {
+            default: "bg-muted text-muted-foreground",
+            info: "bg-info-soft text-info-strong",
+            success: "bg-success-soft text-success-strong",
+            warning: "bg-warning-soft text-warning-strong",
+            destructive: "bg-destructive-soft text-destructive-strong",
+            primary: "bg-primary-soft text-primary-strong",
+            destructiveSolid: "bg-destructive text-destructive-foreground",
+            outline: "border border-border text-foreground",
+        },
     },
     defaultVariants: {
-      variant: "default",
+        variant: "default",
     },
-  }
-)
-
-const Badge = React.forwardRef(
-  ({ className, variant, asChild = false, ...props }, ref) => {
-    const Comp = asChild ? Slot : "span"
-    return (
-      <Comp ref={ref} className={cn(badgeVariants({ variant }), className)} {...props} />
-    )
-  }
-)
-Badge.displayName = "Badge"
-
-export { Badge, badgeVariants }
+});
+const Badge = React.forwardRef(({ className, variant, asChild = false, ...props }, ref) => {
+    const Comp = asChild ? Slot : "span";
+    return (<Comp ref={ref} className={cn(badgeVariants({ variant }), className)} {...props}/>);
+});
+Badge.displayName = "Badge";
+export { Badge, badgeVariants };

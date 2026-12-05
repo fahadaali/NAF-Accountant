@@ -1,396 +1,418 @@
-/* من سجلّ ناف: fahadaali/naf-ui — العنصر «naf-app-shell».
-   حُوّل من TypeScript إلى JavaScript فحسب (المنصة بلا TS): حُذفت
-   التعليقات النوعية ووسائط forwardRef النوعية وكتل interface،
-   وعُدّلت مسارات الاستيراد. لا سطر منطق تغيّر.
-   لا تعدّل هذا الملف — أي تغيير يحدث في السجلّ أولاً.
-   أنماطه في ../naf-app-shell.css، وهي مستوردة من index.css. */
+/* من سجلّ ناف: fahadaali/naf-ui — الملف registry/naf/ui/app-shell.tsx.
+   حُوّل من TypeScript إلى JavaScript آلياً (المنصة بلا TS) بـtypescript.transpileModule:
+   حُذفت الأنواع وحدها، وعُدّلت مسارات الاستيراد. لا سطر منطق تغيّر.
+   لا تعدّل هذا الملف — أي تغيير يحدث في السجلّ أولاً. */
 
-import * as React from "react"
-import { ChevronDown, ChevronLeft, House, LogOut, Menu } from "lucide-react"
-
-import { cn } from "../lib/utils"
-
-// هيكل ناف الموحّد: شريط جانبي في جهة البداية، وترويسة تحمل فتات المسار
-// وقائمة الحساب، وحاضن محتوى بعرض مسجَّل.
+"use client";
+import * as React from "react";
+import { ChevronDown, ChevronLeft, House, LogOut, Menu, PanelRight } from "lucide-react";
+import { cn } from "../lib/utils.js";
+import { PlatformIcon } from "./platform-icon.jsx";
+import { ThemeToggle } from "./theme-toggle.jsx";
+// هيكل ناف الموحّد بطبقاته الثلاث (naf-terms.md §٢):
+//   Rail     — شريط المنصات: «في أيّ منصة أنا؟» — سطحٌ عميق في جهة البداية.
+//   Sidebar  — لوحة الأقسام: «في أيّ قسم؟» — زجاج، تُطوى على الحاسب.
+//   AppMain  — مساحة العمل: «ماذا أفعل هنا؟» — زجاج، فيها الترويسة والمحتوى.
+// وعلى الجوال ينزل الشريط أسفل الشاشة، وتُفتح اللوحة ورقةً من «القائمة».
 //
 // المكوّن لا يحمل أنماطه: كلها في naf-app-shell.css. والسبب أن المنصات
 // الخمس ليست على تقنية واحدة — ثلاثٌ منها تكتب CSS خاماً أو HTML ثابتاً
-// ولا تستهلك React أصلاً.
+// ولا تستهلك React أصلاً. فلو حمل المكوّن أصنافه لَانقسم الهيكل نسختين
+// تتباعدان، وهو الانحراف الذي وقع أوّل مرّة.
+//
+// التنقّل لا يُفرض هنا: كل منصة على موجّهها (react-router أو next/link)،
+// فتُصدَّر `navLinkClassName` وتَبني المنصة رابطها بموجّهها. فرضُ موجّهٍ
+// واحد كان سيمنع المنصات الثلاث الباقية من استهلاك الهيكل.
 //
 // المصطلحات من naf-terms.md والأيقونات من naf-icons.md.
-
 const TERMS = {
-  menu: "القائمة",
-  breadcrumb: "مسار التنقّل",
-  account: "الحساب",
-  signOut: "تسجيل الخروج",
-  appearance: "المظهر",
-  /** زرّ الترويسة إلى شبكة المنصات في المركز — naf-terms.md §٢. */
-  allPlatforms: "كل المنصات",
-  /** حسابٌ بلا اسم مسجَّل. لا البريد مكانه — naf-terms.md §١٠. */
-  noName: "مستخدم",
-}
-
-/* ── حالة الدرج ── */
-
-const ShellContext = React.createContext(null)
-
+    menu: "القائمة",
+    breadcrumb: "مسار التنقّل",
+    account: "الحساب",
+    signOut: "تسجيل الخروج",
+    appearance: "المظهر",
+    /** أوّل شريط المنصات، إلى شبكة المركز — naf-terms.md §٢. */
+    allPlatforms: "كل المنصات",
+    /** تسمية شريط المنصات لقارئ الشاشة — لا «المنصات» (§٢). */
+    rail: "منصات ناف",
+    /** تسمية لوحة الأقسام لقارئ الشاشة. */
+    panel: "أقسام المنصة",
+    collapsePanel: "طيّ اللوحة",
+    expandPanel: "إظهار اللوحة",
+    /** حسابٌ بلا اسم مسجَّل. لا البريد مكانه — naf-terms.md §١٠. */
+    noName: "مستخدم",
+};
+// الطيّ اختيار القارئ لا حالُ صفحة: يبقى بين الصفحات وبين الزيارات، وإلا
+// عادت اللوحة مع كل نقرة في منصةٍ تُحمَّل صفحاتها من الخادم.
+const COLLAPSED_KEY = "naf-panel-collapsed";
+/**
+ * ملف التعريف الذي يحمل طيّ اللوحة إلى الخادم. منصةٌ ترسم صفحاتها على
+ * الخادم تقرؤه وتمرّر `defaultCollapsed` فتخرج الصفحة مطويّةً من أوّل رسم.
+ *
+ * @example
+ *   // Next.js، في layout على الخادم
+ *   const collapsed = (await cookies()).get(PANEL_COLLAPSED_COOKIE)?.value === "1"
+ *   <AppShell defaultCollapsed={collapsed}>
+ */
+export const PANEL_COLLAPSED_COOKIE = COLLAPSED_KEY;
+const ShellContext = React.createContext(null);
 export function useShell() {
-  const ctx = React.useContext(ShellContext)
-  if (!ctx) throw new Error("useShell تُستدعى داخل AppShell وحدها")
-  return ctx
+    const ctx = React.useContext(ShellContext);
+    if (!ctx)
+        throw new Error("useShell تُستدعى داخل AppShell وحدها");
+    return ctx;
 }
-
-export const AppShell = React.forwardRef(
-  ({ fixed = false, className, children, ...props }, ref) => {
-    const [open, setOpen] = React.useState(false)
-
+// على الخادم لا رسم يُسبق، وuseLayoutEffect فيه يُنذر بلا فائدة.
+const useIsomorphicLayoutEffect = typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
+export const AppShell = React.forwardRef(({ fixed = false, defaultCollapsed, className, children, ...props }, ref) => {
+    const [open, setOpen] = React.useState(false);
+    const [collapsed, setCollapsedState] = React.useState(defaultCollapsed ?? false);
+    // يُقرأ بعد التركيب لا قبله: الخادم لا يعرف التخزين المحلي، والقراءة
+    // في الحالة الأولى تُخالف بين ما رسمه الخادم وما يرسمه المتصفّح.
+    // وقبل الرسم لا بعده (layout effect): شاشةٌ يركّبها المتصفّح لا تُرسم
+    // اللوحة فيها مفتوحةً ثم تنطوي. وما رسمه الخادم يبقى ظاهراً لحظةً حتى
+    // يكتمل الربط — ولذلك ملف التعريف و`defaultCollapsed`: ما عرفه الخادم
+    // لا يُعاد قراءته هنا.
+    useIsomorphicLayoutEffect(() => {
+        if (defaultCollapsed !== undefined)
+            return;
+        try {
+            setCollapsedState(window.localStorage.getItem(COLLAPSED_KEY) === "1");
+        }
+        catch {
+            // تخزينٌ محجوب (تصفّح خاص) — تبقى اللوحة ظاهرة، ولا خطأ يُعرض.
+        }
+        // يُقرأ مرّة عند التركيب، ولا يتبع تغيّر `defaultCollapsed` بعده.
+    }, []);
+    const setCollapsed = React.useCallback((value) => {
+        setCollapsedState(value);
+        try {
+            window.localStorage.setItem(COLLAPSED_KEY, value ? "1" : "0");
+        }
+        catch {
+            // كما أعلاه
+        }
+        // سنة، وللموقع كلّه: الطيّ اختيارٌ للقارئ لا لصفحة.
+        document.cookie = `${PANEL_COLLAPSED_COOKIE}=${value ? "1" : "0"}; path=/; max-age=31536000; samesite=lax`;
+    }, []);
     // Esc يغلق الدرج. الحجاب يُغلقه بالنقر، ولوحة المفاتيح تحتاج مخرجاً
     // مثله — ودرجٌ لا يُغلق إلا بالفأرة يحبس من لا يستعملها.
+    // وEsc واحدٌ يغلق طبقةً واحدة: قائمةٌ مفتوحة داخل الدرج (قائمة «المزيد»
+    // في صفّ سجلّ) تأخذه أوّلاً وتمنع افتراضيّه، فلا يُغلق الدرج معها.
     React.useEffect(() => {
-      if (!open) return
-      const onKey = (e) => {
-        if (e.key === "Escape") setOpen(false)
-      }
-      document.addEventListener("keydown", onKey)
-      return () => document.removeEventListener("keydown", onKey)
-    }, [open])
-
+        if (!open)
+            return;
+        const onKey = (e) => {
+            if (e.key !== "Escape" || e.defaultPrevented)
+                return;
+            if (e.target?.closest?.('[role="menu"]'))
+                return;
+            setOpen(false);
+        };
+        document.addEventListener("keydown", onKey);
+        return () => document.removeEventListener("keydown", onKey);
+    }, [open]);
+    // التركيز يتبع الورقة: يدخلها عند فتحها، ويعود إلى زرّ القائمة عند
+    // إغلاقها. بدونه يفتح قارئ لوحة المفاتيح الورقة ويبقى تركيزه في الصفحة
+    // خلف الحجاب، ويُغلقها فيضيع تركيزه إلى أوّل الصفحة.
+    // والورقة مفتوحةً لا يُبلَغ ما خلفها: الشريط والمساحة خامدان (inert)
+    // فلا يخرج إليهما Tab ولا يقرؤهما قارئ الشاشة، والحجاب وحده يبقى
+    // ليُغلقها النقرُ عليه. ويُرفع الخمود قبل أن يعود التركيز إلى الزرّ.
+    React.useEffect(() => {
+        if (!open)
+            return;
+        const sheet = document.getElementById("naf-sidebar");
+        const shell = sheet?.parentElement;
+        if (!shell?.classList.contains("naf-shell"))
+            return;
+        const others = Array.from(shell.children).filter((el) => el instanceof HTMLElement && el !== sheet && !el.classList.contains("naf-backdrop"));
+        others.forEach((el) => (el.inert = true));
+        return () => others.forEach((el) => (el.inert = false));
+    }, [open]);
+    const wasOpen = React.useRef(false);
+    React.useEffect(() => {
+        if (open) {
+            wasOpen.current = true;
+            const sheet = document.getElementById("naf-sidebar");
+            sheet?.querySelector("a[href], button:not([disabled])")?.focus();
+            return;
+        }
+        if (!wasOpen.current)
+            return;
+        wasOpen.current = false;
+        const active = document.activeElement;
+        if (!active || active === document.body || active.closest("#naf-sidebar")) {
+            document.querySelector(".naf-menu-btn")?.focus();
+        }
+    }, [open]);
     // تمرير الخلفية يُوقف والدرج مفتوح: بدونه يمرّر الإصبعُ الصفحةَ تحت
     // الدرج فيبدو أن اللمس أخطأ هدفه.
     React.useEffect(() => {
-      if (!open) return
-      const previous = document.body.style.overflow
-      document.body.style.overflow = "hidden"
-      return () => {
-        document.body.style.overflow = previous
-      }
-    }, [open])
-
-    return (
-      <ShellContext.Provider value={{ open, setOpen }}>
-        <div
-          ref={ref}
-          className={cn("naf-shell", fixed && "naf-shell--fixed", className)}
-          {...props}
-        >
+        if (!open)
+            return;
+        const previous = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+        return () => {
+            document.body.style.overflow = previous;
+        };
+    }, [open]);
+    return (<ShellContext.Provider value={{ open, setOpen, collapsed, setCollapsed }}>
+        <div ref={ref} className={cn("naf-shell", fixed && "naf-shell--fixed", collapsed && "is-panel-collapsed", className)} {...props}>
           {children}
         </div>
-      </ShellContext.Provider>
-    )
-  }
-)
-AppShell.displayName = "AppShell"
-
-/* ── الشريط الجانبي ── */
-
-export const Sidebar = React.forwardRef(({ className, children, ...props }, ref) => {
-  const { open } = useShell()
-  return (
-    <aside
-      ref={ref}
-      id="naf-sidebar"
-      className={cn("naf-sidebar", open && "is-open", className)}
-      {...props}
-    >
-      {children}
-    </aside>
-  )
-})
-Sidebar.displayName = "Sidebar"
-
-export const SidebarHeader = React.forwardRef(({ className, ...props }, ref) => (
-  <div ref={ref} className={cn("naf-sidebar-header", className)} {...props} />
-))
-SidebarHeader.displayName = "SidebarHeader"
-
-export const SidebarNav = React.forwardRef(({ className, ...props }, ref) => (
-  <nav ref={ref} className={cn("naf-sidebar-nav", className)} {...props} />
-))
-SidebarNav.displayName = "SidebarNav"
-
-export const SidebarFooter = React.forwardRef(({ className, ...props }, ref) => (
-  <div ref={ref} className={cn("naf-sidebar-footer", className)} {...props} />
-))
-SidebarFooter.displayName = "SidebarFooter"
-
+      </ShellContext.Provider>);
+});
+AppShell.displayName = "AppShell";
+/** يضع ارتفاع التلميح من موضع الخانة — التلميح fixed، انظر الأنماط. */
+function placeTip(e) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty("--naf-tip-y", `${rect.top + rect.height / 2}px`);
+}
+/**
+ * خانةٌ في الشريط: رابطٌ بأيقونة، واسمُه تسميته وتلميحه.
+ * لبنود نهاية الشريط (المظهر، الإعدادات، الإشعارات) ولما يبنيه `Rail`.
+ */
+export const RailItem = React.forwardRef(({ label, icon, current = false, className, onPointerEnter, onFocus, ...props }, ref) => (<a ref={ref} className={cn("naf-rail-item", className)} aria-label={label} aria-current={current ? "page" : undefined} onPointerEnter={(e) => {
+        placeTip(e);
+        onPointerEnter?.(e);
+    }} onFocus={(e) => {
+        placeTip(e);
+        onFocus?.(e);
+    }} {...props}>
+      {icon}
+      <span className="naf-rail-tip" aria-hidden="true">
+        {label}
+      </span>
+    </a>));
+RailItem.displayName = "RailItem";
+/**
+ * شريط المنصات. يُبنى من البيانات لا من الشيفرة: منصةٌ يضيفها مسؤول
+ * النظام تظهر فيه بأيقونتها المختارة — أو بحروفها — بلا إصدار جديد.
+ *
+ * أعلاه ثابت وأسفله ثابت، والمنصات بينهما تتمرّر. وعلى الجوال يصير
+ * شريطاً سفلياً بأربع خانات: كل المنصات، والمنصة الحالية، وما في نهايته.
+ */
+export const Rail = React.forwardRef(({ homeHref, platforms, currentId, mark, children, className, ...props }, ref) => (<nav ref={ref} className={cn("naf-rail", className)} aria-label={TERMS.rail} {...props}>
+      <div className="naf-rail-start">
+        {mark ? <div className="naf-rail-mark">{mark}</div> : null}
+        {homeHref ? (<RailItem href={homeHref} label={TERMS.allPlatforms} icon={<House size={24} aria-hidden="true"/>}/>) : null}
+      </div>
+      <div className="naf-rail-list">
+        {platforms.map((platform) => (<RailItem key={platform.id} href={platform.href} label={platform.name} current={platform.id === currentId} icon={<PlatformIcon icon={platform.icon} name={platform.name}/>}/>))}
+      </div>
+      {children ? <div className="naf-rail-end">{children}</div> : null}
+    </nav>));
+Rail.displayName = "Rail";
+/* ── لوحة الأقسام ── */
+export const Sidebar = React.forwardRef(({ className, children, onClick, ...props }, ref) => {
+    const { open, setOpen } = useShell();
+    return (<aside ref={ref} id="naf-sidebar" aria-label={TERMS.panel} 
+    // ورقةً على الجوال حوارٌ يحبس ما خلفه؛ لوحةً على الحاسب منطقةٌ عادية.
+    role={open ? "dialog" : undefined} aria-modal={open ? true : undefined} className={cn("naf-sidebar", open && "is-open", className)} 
+    // اختيار قسمٍ من الورقة يغلقها — على الحاسب `open` لا تكون صادقة أصلاً.
+    onClick={(e) => {
+            if (e.target.closest("a"))
+                setOpen(false);
+            onClick?.(e);
+        }} {...props}>
+        {children}
+      </aside>);
+});
+Sidebar.displayName = "Sidebar";
+export const SidebarHeader = React.forwardRef(({ className, ...props }, ref) => (<div ref={ref} className={cn("naf-sidebar-header", className)} {...props}/>));
+SidebarHeader.displayName = "SidebarHeader";
+export const SidebarNav = React.forwardRef(({ className, ...props }, ref) => (<nav ref={ref} className={cn("naf-sidebar-nav", className)} {...props}/>));
+SidebarNav.displayName = "SidebarNav";
+export const SidebarFooter = React.forwardRef(({ className, ...props }, ref) => (<div ref={ref} className={cn("naf-sidebar-footer", className)} {...props}/>));
+SidebarFooter.displayName = "SidebarFooter";
+/** عنوان مجموعةٍ في اللوحة — «الأقسام»، «السجلّ». النصّ من naf-terms.md. */
+export const SidebarGroupLabel = React.forwardRef(({ className, ...props }, ref) => (<div ref={ref} className={cn("naf-nav-section", className)} {...props}/>));
+SidebarGroupLabel.displayName = "SidebarGroupLabel";
+/**
+ * عدّادٌ في نهاية صفّ القسم. يأخذ الرقم مُنسَّقاً من naf-format، ويعزل
+ * اتجاهه هنا (§٨) فلا تنساه منصة.
+ */
+export function NavCount({ children, className }) {
+    return (<span className={cn("naf-nav-count", className)}>
+      <bdi>{children}</bdi>
+    </span>);
+}
 /** صنف رابط التنقّل. المنصة تبنيه بموجّهها وتمرّر حالة النشاط. */
 export function navLinkClassName(isActive, className) {
-  return cn("naf-nav-link", isActive && "is-active", className)
+    return cn("naf-nav-link", isActive && "is-active", className);
 }
-
 /* ── الترويسة ── */
-
-export const AppHeader = React.forwardRef(({ className, ...props }, ref) => (
-  <header ref={ref} className={cn("naf-header", className)} {...props} />
-))
-AppHeader.displayName = "AppHeader"
-
-export const HeaderStart = React.forwardRef(({ className, ...props }, ref) => (
-  <div ref={ref} className={cn("naf-header-start", className)} {...props} />
-))
-HeaderStart.displayName = "HeaderStart"
-
-export const HeaderEnd = React.forwardRef(({ className, ...props }, ref) => (
-  <div ref={ref} className={cn("naf-header-end", className)} {...props} />
-))
-HeaderEnd.displayName = "HeaderEnd"
-
+export const AppHeader = React.forwardRef(({ className, ...props }, ref) => (<header ref={ref} className={cn("naf-header", className)} {...props}/>));
+AppHeader.displayName = "AppHeader";
+export const HeaderStart = React.forwardRef(({ className, ...props }, ref) => (<div ref={ref} className={cn("naf-header-start", className)} {...props}/>));
+HeaderStart.displayName = "HeaderStart";
+export const HeaderEnd = React.forwardRef(({ className, ...props }, ref) => (<div ref={ref} className={cn("naf-header-end", className)} {...props}/>));
+HeaderEnd.displayName = "HeaderEnd";
 /** زرّ القائمة — لا يظهر إلا دون نقطة الانكسار، والأنماط تتكفّل بذلك. */
 export function MenuButton({ className, ...props }) {
-  const { open, setOpen } = useShell()
-  return (
-    <button
-      type="button"
-      className={cn("naf-icon-btn naf-menu-btn", className)}
-      aria-label={TERMS.menu}
-      aria-expanded={open}
-      aria-controls="naf-sidebar"
-      onClick={() => setOpen(!open)}
-      {...props}
-    >
-      <Menu size={20} aria-hidden="true" />
-    </button>
-  )
+    const { open, setOpen } = useShell();
+    return (<button type="button" className={cn("naf-icon-btn naf-menu-btn", className)} aria-label={TERMS.menu} aria-expanded={open} aria-controls="naf-sidebar" onClick={() => setOpen(!open)} {...props}>
+      <Menu size={20} aria-hidden="true"/>
+    </button>);
 }
-
+/**
+ * «طيّ اللوحة» / «إظهار اللوحة» — زرٌّ واحد بحالين يقول ما سيحدث
+ * (naf-terms.md §٢). على الحاسب وحده؛ على الجوال زرّ القائمة مكانه.
+ */
+export function PanelToggle({ className, ...props }) {
+    const { collapsed, setCollapsed } = useShell();
+    const label = collapsed ? TERMS.expandPanel : TERMS.collapsePanel;
+    return (<button type="button" className={cn("naf-icon-btn naf-panel-toggle", className)} aria-label={label} title={label} aria-expanded={!collapsed} aria-controls="naf-sidebar" onClick={() => setCollapsed(!collapsed)} {...props}>
+      <PanelRight size={20} aria-hidden="true"/>
+    </button>);
+}
 /** الحجاب. يُركَّب مرّة واحدة داخل AppShell. */
 export function ShellBackdrop() {
-  const { open, setOpen } = useShell()
-  return (
-    <div
-      className={cn("naf-backdrop", open && "is-open")}
-      onClick={() => setOpen(false)}
-      aria-hidden="true"
-    />
-  )
+    const { open, setOpen } = useShell();
+    return (<div className={cn("naf-backdrop", open && "is-open")} onClick={() => setOpen(false)} aria-hidden="true"/>);
 }
-
-/** فتات المسار. الفاصل ChevronLeft من الخريطة، ويُقلب في LTR. */
+/** فتات المسار. الفاصل `ChevronLeft` من الخريطة، ويُقلب في LTR. */
 export function Breadcrumbs({ items, className }) {
-  if (items.length === 0) return null
-  return (
-    <nav className={cn("naf-crumbs", className)} aria-label={TERMS.breadcrumb}>
+    if (items.length === 0)
+        return null;
+    return (<nav className={cn("naf-crumbs", className)} aria-label={TERMS.breadcrumb}>
       {items.map((crumb, index) => {
-        const isLast = index === items.length - 1
-        return (
-          <React.Fragment key={`${crumb.label}-${index}`}>
-            <ChevronLeft size={16} className="naf-crumb-sep" aria-hidden="true" />
-            {crumb.href && !isLast ? (
-              <a href={crumb.href} className="naf-crumb">
+            const isLast = index === items.length - 1;
+            return (<React.Fragment key={`${crumb.label}-${index}`}>
+            <ChevronLeft size={16} className="naf-crumb-sep" aria-hidden="true"/>
+            {crumb.href && !isLast ? (<a href={crumb.href} className="naf-crumb">
                 {crumb.label}
-              </a>
-            ) : (
-              <span
-                className={cn("naf-crumb", isLast && "is-current")}
-                aria-current={isLast ? "page" : undefined}
-              >
+              </a>) : (<span className={cn("naf-crumb", isLast && "is-current")} aria-current={isLast ? "page" : undefined}>
                 {crumb.label}
-              </span>
-            )}
-          </React.Fragment>
-        )
-      })}
-    </nav>
-  )
+              </span>)}
+          </React.Fragment>);
+        })}
+    </nav>);
 }
-
-/* ── كل المنصات ── */
-
 /**
+ * @deprecated منذ 2.0 — أوّل `Rail` هو هذا الزرّ نفسه. يبقى لمنصةٍ لم
+ * تركّب الشريط بعد، ويُخفى تلقائياً حين يُركَّب.
+ *
  * زرّ ظاهر إلى شبكة المنصات في المركز، يوضع في `HeaderEnd` قبل قائمة
  * الحساب مباشرةً. خلفيته اللون الأساسي لأنه الطريق الوحيد من منصة إلى
  * أختها — وكان مدفوناً: الخروج وحده كان يعيد القارئ إلى الشبكة.
- *
- * `href` عنوان مركز الهوية كما تعرفه المنصة (`AUTH_ISSUER`) — لا يُكتب في
- * الواجهة رقماً ثابتاً. فارغٌ يعني منصةً تعمل بلا مركز (خادم محلي)،
- * فلا يُعرض الزرّ أصلاً بدل أن يشير إلى لا مكان.
  *
  * يفتح في اللسان نفسه: المركز والمنصات نظامٌ واحد يتنقّل فيه القارئ،
  * لا أداةٌ خارجية تُفتح بجوار ما هو فيه.
  */
 export const PlatformsLink = React.forwardRef(({ href, className, ...props }, ref) => {
-  if (!href) return null
-  return (
-    <a
-      ref={ref}
-      href={href}
-      className={cn("naf-platforms-link", className)}
-      aria-label={TERMS.allPlatforms}
-      title={TERMS.allPlatforms}
-      {...props}
-    >
-      <House size={16} aria-hidden="true" />
-      <span className="naf-platforms-link-label">{TERMS.allPlatforms}</span>
-    </a>
-  )
-})
-PlatformsLink.displayName = "PlatformsLink"
-
-/* ── قائمة الحساب ── */
-
+    if (!href)
+        return null;
+    return (<a ref={ref} href={href} className={cn("naf-platforms-link", className)} aria-label={TERMS.allPlatforms} title={TERMS.allPlatforms} {...props}>
+        <House size={16} aria-hidden="true"/>
+        <span className="naf-platforms-link-label">{TERMS.allPlatforms}</span>
+      </a>);
+});
+PlatformsLink.displayName = "PlatformsLink";
 /** أول حرف من الاسم، بديلاً عن صورة غائبة. */
 function initial(name) {
-  return Array.from(name.trim())[0] ?? "؟"
+    return Array.from(name.trim())[0] ?? "؟";
 }
-
 /**
  * قائمة الحساب: الهوية والمظهر وبنود المنصة ثم تسجيل الخروج.
  *
  * الخروج داخل القائمة لا زرّاً ظاهراً: زرٌّ منفرد بجوار الإشعارات يُنقر
- * سهواً، وهو إجراء لا رجعة فيه في الجلسة.
+ * سهواً، وهو إجراء لا رجعة فيه في الجلسة. والقائمة تجمع أوامر الحساب في
+ * موضع واحد فلا يبحث القارئ عنها في خمس منصات في خمسة أماكن.
  */
-export function AccountMenu({
-  name,
-  email,
-  role,
-  items = [],
-  appearance,
-  onLogout,
-  className,
-}) {
-  const [open, setOpen] = React.useState(false)
-  const wrapRef = React.useRef(null)
-  const triggerRef = React.useRef(null)
-
-  // البديل يُحسم هنا مرّة واحدة للمنصات الخمس
-  const shown = name?.trim() || TERMS.noName
-
-  // النقر خارج القائمة يغلقها، وEsc يغلقها ويعيد التركيز إلى زرّها —
-  // وإلا ضاع التركيز في أوّل الصفحة بعد الإغلاق بلوحة المفاتيح.
-  React.useEffect(() => {
-    if (!open) return
-    const onPointerDown = (e) => {
-      if (!wrapRef.current?.contains(e.target)) setOpen(false)
-    }
-    const onKey = (e) => {
-      if (e.key !== "Escape") return
-      setOpen(false)
-      triggerRef.current?.focus()
-    }
-    document.addEventListener("pointerdown", onPointerDown)
-    document.addEventListener("keydown", onKey)
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown)
-      document.removeEventListener("keydown", onKey)
-    }
-  }, [open])
-
-  return (
-    <div ref={wrapRef} className={cn("naf-account-wrap", className)}>
-      <button
-        ref={triggerRef}
-        type="button"
-        className="naf-account"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label={TERMS.account}
-        onClick={() => setOpen((v) => !v)}
-      >
+export function AccountMenu({ name, email, role, items = [], theme, onThemeChange, appearance, onLogout, className, }) {
+    const [open, setOpen] = React.useState(false);
+    const wrapRef = React.useRef(null);
+    const triggerRef = React.useRef(null);
+    // البديل يُحسم هنا مرّة واحدة للمنصات الخمس
+    const shown = name?.trim() || TERMS.noName;
+    // النقر خارج القائمة يغلقها، وEsc يغلقها ويعيد التركيز إلى زرّها —
+    // وإلا ضاع التركيز في أوّل الصفحة بعد الإغلاق بلوحة المفاتيح.
+    React.useEffect(() => {
+        if (!open)
+            return;
+        const onPointerDown = (e) => {
+            if (!wrapRef.current?.contains(e.target))
+                setOpen(false);
+        };
+        const onKey = (e) => {
+            if (e.key !== "Escape")
+                return;
+            setOpen(false);
+            triggerRef.current?.focus();
+        };
+        document.addEventListener("pointerdown", onPointerDown);
+        document.addEventListener("keydown", onKey);
+        return () => {
+            document.removeEventListener("pointerdown", onPointerDown);
+            document.removeEventListener("keydown", onKey);
+        };
+    }, [open]);
+    return (<div ref={wrapRef} className={cn("naf-account-wrap", className)}>
+      <button ref={triggerRef} type="button" className="naf-account" aria-haspopup="menu" aria-expanded={open} aria-label={TERMS.account} onClick={() => setOpen((v) => !v)}>
         <span className="naf-avatar" aria-hidden="true">
           {initial(shown)}
         </span>
-        {/* الاسم وحده في الترويسة — لا الدور ولا البريد. الدرجة والبريد
-            في صدر القائمة، حيث يُطلبان عن قصد. */}
+        {/* الاسم وحده في الترويسة — لا الدور ولا البريد.
+            كانت الخمس تعرض ثلاثة أشياء مختلفة في هذا الموضع: اثنتان
+            الاسمَ ودرجتَه، واثنتان البريد، وواحدة البريد ودرجته. فمن
+            يفتح منصتين يرى نفسه شخصين. والدرجة والبريد لم يُحذفا —
+            انتقلا إلى صدر القائمة، حيث يُطلبان عن قصد. */}
         <span className="naf-account-text">
           <span className="naf-account-name">{shown}</span>
         </span>
-        <ChevronDown size={16} className="naf-account-chevron" aria-hidden="true" />
+        <ChevronDown size={16} className="naf-account-chevron" aria-hidden="true"/>
       </button>
 
-      {open ? (
-        <div className="naf-account-menu" role="menu">
+      {open ? (<div className="naf-account-menu" role="menu">
+          {/* صدر القائمة يحمل الهوية كاملة: الاسم ثم الدرجة ثم البريد.
+                هنا موضعها لا في الترويسة — يُقرأ عند طلبه. */}
           <div className="naf-account-menu-header">
             <div className="naf-account-name">{shown}</div>
             {role ? <div className="naf-account-role">{role}</div> : null}
             {/* البريد يخلط لاتينياً بعربية الواجهة، فيُعزل اتجاهه */}
-            {email ? <bdi className="naf-account-menu-email">{email}</bdi> : null}
+            {email ? (<bdi className="naf-account-menu-email">{email}</bdi>) : null}
           </div>
 
-          {appearance ? (
-            <>
-              <hr className="naf-account-menu-sep" />
-              <div className="naf-account-menu-appearance">
-                <div className="naf-account-menu-email">{TERMS.appearance}</div>
-                {appearance}
-              </div>
-            </>
-          ) : null}
+          <hr className="naf-account-menu-sep"/>
+          <div className="naf-account-menu-appearance">
+            <div className="naf-account-menu-email">{TERMS.appearance}</div>
+            {appearance ?? <ThemeToggle value={theme} onValueChange={onThemeChange}/>}
+          </div>
 
-          {items.length > 0 ? <hr className="naf-account-menu-sep" /> : null}
-          {items.map((item) =>
-            item.href ? (
-              <a
-                key={item.label}
-                href={item.href}
-                role="menuitem"
-                className="naf-account-menu-item"
-                onClick={() => setOpen(false)}
-              >
+          {items.length > 0 ? <hr className="naf-account-menu-sep"/> : null}
+          {items.map((item) => item.href ? (<a key={item.label} href={item.href} role="menuitem" className="naf-account-menu-item" onClick={() => setOpen(false)}>
                 {item.icon}
                 <span>{item.label}</span>
-              </a>
-            ) : (
-              <button
-                key={item.label}
-                type="button"
-                role="menuitem"
-                className="naf-account-menu-item"
-                onClick={() => {
-                  setOpen(false)
-                  item.onSelect?.()
-                }}
-              >
+              </a>) : (<button key={item.label} type="button" role="menuitem" className="naf-account-menu-item" onClick={() => {
+                    setOpen(false);
+                    item.onSelect?.();
+                }}>
                 {item.icon}
                 <span>{item.label}</span>
-              </button>
-            )
-          )}
+              </button>))}
 
-          <hr className="naf-account-menu-sep" />
-          <button
-            type="button"
-            role="menuitem"
-            className="naf-account-menu-item"
-            onClick={() => {
-              setOpen(false)
-              onLogout()
-            }}
-          >
-            <LogOut size={20} aria-hidden="true" />
+          <hr className="naf-account-menu-sep"/>
+          <button type="button" role="menuitem" className="naf-account-menu-item" onClick={() => {
+                setOpen(false);
+                onLogout();
+            }}>
+            <LogOut size={20} aria-hidden="true"/>
             <span>{TERMS.signOut}</span>
           </button>
-        </div>
-      ) : null}
-    </div>
-  )
+        </div>) : null}
+    </div>);
 }
-
-/* ── المحتوى ── */
-
-export const AppContent = React.forwardRef(({ flush = false, className, ...props }, ref) => (
-  <main
-    ref={ref}
-    className={cn("naf-content", flush && "naf-content--flush", className)}
-    {...props}
-  />
-))
-AppContent.displayName = "AppContent"
-
-export const AppMain = React.forwardRef(({ className, ...props }, ref) => (
-  <div ref={ref} className={cn("naf-main", className)} {...props} />
-))
-AppMain.displayName = "AppMain"
-
+export const AppContent = React.forwardRef(({ flush = false, className, ...props }, ref) => (<main ref={ref} className={cn("naf-content", flush && "naf-content--flush", className)} {...props}/>));
+AppContent.displayName = "AppContent";
+export const AppMain = React.forwardRef(({ className, ...props }, ref) => (<div ref={ref} className={cn("naf-main", className)} {...props}/>));
+AppMain.displayName = "AppMain";
 const PAGE_WIDTH_CLASS = {
-  narrow: "naf-page--narrow",
-  default: "",
-  wide: "naf-page--wide",
-  full: "naf-page--full",
-}
-
+    narrow: "naf-page--narrow",
+    default: "",
+    wide: "naf-page--wide",
+    full: "naf-page--full",
+};
 /** حاضن الصفحة. يوسّط المحتوى ويحدّ عرضه بدرجة مسجّلة. */
-export const Page = React.forwardRef(({ width = "default", className, ...props }, ref) => (
-  <div ref={ref} className={cn("naf-page", PAGE_WIDTH_CLASS[width], className)} {...props} />
-))
-Page.displayName = "Page"
+export const Page = React.forwardRef(({ width = "default", className, ...props }, ref) => (<div ref={ref} className={cn("naf-page", PAGE_WIDTH_CLASS[width], className)} {...props}/>));
+Page.displayName = "Page";

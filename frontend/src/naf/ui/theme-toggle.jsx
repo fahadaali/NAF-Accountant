@@ -1,115 +1,82 @@
-/* من سجلّ ناف: fahadaali/naf-ui — العنصر «naf-theme-toggle».
-   حُوّل من TypeScript إلى JavaScript فحسب (المنصة بلا TS): حُذفت
-   التعليقات النوعية ووسائط forwardRef النوعية وكتل interface،
-   وعُدّلت مسارات الاستيراد. لا سطر منطق تغيّر.
+/* من سجلّ ناف: fahadaali/naf-ui — الملف registry/naf/ui/theme-toggle.tsx.
+   حُوّل من TypeScript إلى JavaScript آلياً (المنصة بلا TS) بـtypescript.transpileModule:
+   حُذفت الأنواع وحدها، وعُدّلت مسارات الاستيراد. لا سطر منطق تغيّر.
    لا تعدّل هذا الملف — أي تغيير يحدث في السجلّ أولاً. */
 
-import * as React from "react"
-import { Monitor, Moon, Sun } from "lucide-react"
-
-import { cn } from "../lib/utils.js"
-
-// مُبدِّل المظهر: ثلاث حالات لا حالتان — يتبع النظام، فاتح، داكن.
-//
-// حالتان فقط فخّ: قارئٌ نظامه فاتح واختار «فاتح» لا يجد طريقاً للعودة إلى
-// «يتبع النظام» عند تغيّره. ولذلك «يتبع النظام» هي الافتراض وتبقى خياراً ظاهراً.
-//
-// الاختيار يُحفظ، ويُطبَّق بوضع صنف .dark على عنصر الجذر — وهو ما يتوقّعه
-// naf-theme.css عبر @custom-variant dark.
-//
-// المصطلحات من naf-terms.md والأيقونات من naf-icons.md. الأيقونات لا تُقلب.
-
-const STORAGE_KEY = "naf-theme"
-
+"use client";
+import * as React from "react";
+import { Monitor, Moon, Sun } from "lucide-react";
+import { SegmentedControl } from "./segmented-control.jsx";
+const STORAGE_KEY = "naf-theme";
+export function isThemeChoice(v) {
+    return v === "system" || v === "light" || v === "dark";
+}
 const OPTIONS = [
-  { value: "system", label: "يتبع النظام", Icon: Monitor },
-  { value: "light", label: "الوضع الفاتح", Icon: Sun },
-  { value: "dark", label: "الوضع الداكن", Icon: Moon },
-]
-
+    { value: "system", label: "يتبع النظام", icon: Monitor, iconOnly: true },
+    { value: "light", label: "الوضع الفاتح", icon: Sun, iconOnly: true },
+    { value: "dark", label: "الوضع الداكن", icon: Moon, iconOnly: true },
+];
 /** يقرأ الاختيار المحفوظ — «يتبع النظام» إن لم يوجد أو تعذّر التخزين. */
 export function readThemeChoice() {
-  try {
-    const v = window.localStorage.getItem(STORAGE_KEY)
-    return v === "light" || v === "dark" ? v : "system"
-  } catch {
-    return "system"
-  }
+    try {
+        const v = window.localStorage.getItem(STORAGE_KEY);
+        return v === "light" || v === "dark" ? v : "system";
+    }
+    catch {
+        return "system";
+    }
 }
-
-/** يطبّق الاختيار على عنصر الجذر ويحفظه. */
+// متابعة النظام على مستوى الصفحة لا المكوّن: المُبدِّل داخل قائمةٍ لا تُركَّب
+// إلا مفتوحة، فمتابعةٌ في المكوّن تموت بإغلاقها.
+let stopWatchingSystem = null;
+/** يطبّق الاختيار على عنصر الجذر ويحفظه نسخةً في المتصفّح. */
 export function applyThemeChoice(choice) {
-  const root = document.documentElement
-  const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches
-  const dark = choice === "dark" || (choice === "system" && systemDark)
-  root.classList.toggle("dark", dark)
-  try {
-    if (choice === "system") window.localStorage.removeItem(STORAGE_KEY)
-    else window.localStorage.setItem(STORAGE_KEY, choice)
-  } catch {
-    /* التخزين غير متاح — يبقى الاختيار لهذه الجلسة */
-  }
+    const root = document.documentElement;
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const dark = choice === "dark" || (choice === "system" && mq.matches);
+    root.classList.toggle("dark", dark);
+    stopWatchingSystem?.();
+    stopWatchingSystem = null;
+    if (choice === "system") {
+        const onChange = () => root.classList.toggle("dark", mq.matches);
+        mq.addEventListener("change", onChange);
+        stopWatchingSystem = () => mq.removeEventListener("change", onChange);
+    }
+    try {
+        if (choice === "system")
+            window.localStorage.removeItem(STORAGE_KEY);
+        else
+            window.localStorage.setItem(STORAGE_KEY, choice);
+    }
+    catch {
+        /* التخزين غير متاح — يبقى الاختيار لهذه الجلسة */
+    }
 }
-
 /**
- * مجموعة أزرار للمظهر. تُعرض كمجموعة واحدة لأن الحالات الثلاث متكافئة،
+ * مجموعة اختيار مقطّع للمظهر. تُعرض كمجموعة واحدة لأن الحالات الثلاث متكافئة،
  * ولأن إخفاء «يتبع النظام» داخل قائمة يجعلها خياراً منسيّاً.
  */
-export const ThemeToggle = React.forwardRef(
-  ({ iconSize = 20, className, ...props }, ref) => {
-    const [choice, setChoice] = React.useState("system")
-
-    // القراءة بعد التركيب: localStorage غير متاح أثناء التصيير على الخادم
+export const ThemeToggle = React.forwardRef(({ iconSize = 20, value, onValueChange, className, ...props }, ref) => {
+    const controlled = value !== undefined;
+    const [inner, setInner] = React.useState("system");
+    const choice = controlled ? value : inner;
+    // بلا حساب: القراءة من المتصفّح بعد التركيب — localStorage غير متاح
+    // أثناء التصيير على الخادم.
     React.useEffect(() => {
-      setChoice(readThemeChoice())
-    }, [])
-
-    // «يتبع النظام» تتابع تغيّر تفضيل النظام أثناء فتح الصفحة
-    React.useEffect(() => {
-      applyThemeChoice(choice)
-      if (choice !== "system") return
-      const mq = window.matchMedia("(prefers-color-scheme: dark)")
-      const onChange = () => applyThemeChoice("system")
-      mq.addEventListener("change", onChange)
-      return () => mq.removeEventListener("change", onChange)
-    }, [choice])
-
-    return (
-      <div
-        ref={ref}
-        role="radiogroup"
-        aria-label="المظهر"
-        className={cn(
-          "inline-flex items-center gap-1 rounded-md border border-border bg-card p-1",
-          className
-        )}
-        {...props}
-      >
-        {OPTIONS.map(({ value, label, Icon }) => {
-          const active = choice === value
-          return (
-            <button
-              key={value}
-              type="button"
-              role="radio"
-              aria-checked={active}
-              aria-label={label}
-              title={label}
-              onClick={() => setChoice(value)}
-              className={cn(
-                "inline-flex size-8 items-center justify-center rounded-sm transition-colors",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                active
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-              )}
-            >
-              <Icon size={iconSize} aria-hidden />
-            </button>
-          )
-        })}
-      </div>
-    )
-  }
-)
-ThemeToggle.displayName = "ThemeToggle"
+        if (controlled)
+            return;
+        const stored = readThemeChoice();
+        setInner(stored);
+        applyThemeChoice(stored);
+    }, [controlled]);
+    const select = (next) => {
+        if (!controlled)
+            setInner(next);
+        applyThemeChoice(next);
+        onValueChange?.(next);
+    };
+    // الشكل والسلوك من SegmentedControl: محطّةٌ واحدة في التاب، والأسهم
+    // تنقل بين الحالات الثلاث وتختار معها.
+    return (<SegmentedControl ref={ref} aria-label="المظهر" options={OPTIONS} value={choice} onValueChange={select} iconSize={iconSize} className={className} {...props}/>);
+});
+ThemeToggle.displayName = "ThemeToggle";
