@@ -415,7 +415,14 @@ function initial(name) {
  */
 export const UserAvatar = React.forwardRef(({ name, src, size = "md", className, ...props }, ref) => {
     const [failed, setFailed] = React.useState(false);
-    React.useEffect(() => setFailed(false), [src]);
+    // مصدرٌ جديد يستحقّ محاولةً جديدة. يُتتبَّع أثناء التصيير لا في useEffect:
+    // react-hooks 7 يرفض setState داخل effect (set-state-in-effect)، والتتبّع
+    // هنا يعيد الضبط قبل الرسم فلا تظهر الحروف لحظةً فوق صورةٍ صالحة.
+    const [lastSrc, setLastSrc] = React.useState(src);
+    if (src !== lastSrc) {
+        setLastSrc(src);
+        setFailed(false);
+    }
     const shown = name?.trim() || TERMS.noName;
     return (<span ref={ref} aria-hidden="true" className={cn("naf-avatar", size === "lg" && "naf-avatar--lg", className)} {...props}>
         {src && !failed ? (<img src={src} alt="" className="naf-avatar-img" onError={() => setFailed(true)}/>) : (initial(shown))}
