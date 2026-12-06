@@ -20,10 +20,13 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 // والنافذة max-h-full من الحاوية لا من الشاشة، فالطويلة منها تقف عند هامش
 // ‎--space-4‎ من الحافتين وتُمرَّر داخلها. والحاوية لا تلتقط النقر، فالنقر
 // خارج النافذة يصل الغطاء ويغلقها.
+// والعرض ‎max-w-dialog-narrow‎ افتراضياً؛ ونافذة النموذج تمرّر
+// ‎max-w-dialog-default‎ وقارئ المستند ‎max-w-dialog-wide‎ في className. ولا
+// ‎max-h-[…vh]‎: الحاوية تحدّها.
 const DialogContent = React.forwardRef(({ className, children, closeLabel = "إغلاق", ...props }, ref) => (<DialogPortal>
     <DialogOverlay />
     <div className="pointer-events-none fixed inset-4 z-50 flex items-center justify-center">
-      <DialogPrimitive.Content ref={ref} className={cn("pointer-events-auto relative max-h-full w-full max-w-lg overflow-y-auto", 
+      <DialogPrimitive.Content ref={ref} className={cn("pointer-events-auto relative max-h-full w-full max-w-dialog-narrow overflow-y-auto", 
     // الحوار ثالث الأسطح الزجاجية الثلاثة (CLAUDE.md §٦). و‎--glass‎ يصير
     // معتماً وحده لمن طلب تقليل الشفافية ولمتصفّحٍ بلا تمويه.
     "glass-text flex flex-col gap-4 rounded-lg border border-glass-border bg-glass-dialog p-6 backdrop-blur-glass", "text-start text-foreground shadow-glass", className)} {...props}>
