@@ -182,6 +182,7 @@ function ShellBody({ children, user, center, onLogout, isAdmin }) {
               name={user?.name}
               email={user?.email}
               role={ROLE_LABELS[user?.role]}
+              avatarUrl={user?.picture ?? undefined}
               theme={prefs.theme}
               onThemeChange={setTheme}
               onLogout={onLogout}
