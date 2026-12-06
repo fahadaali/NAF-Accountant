@@ -19,22 +19,19 @@ import {
 import { resolveContact } from './contacts.js';
 import { baseCurrency, normalizeCurrency, resolveExchangeRate } from '../lib/currency.js';
 import { sendTelegramMessage } from './telegram.js';
-import { formatDate, isolate } from '../lib/format.js';
+import { formatDate, isolate, riyadhDateISO, riyadhParts } from '../lib/format.js';
 
-/** تاريخ اليوم بتوقيت السعودية (UTC+3). */
-function riyadhNow() {
-  return new Date(Date.now() + 3 * 3600 * 1000);
-}
 
 /**
  * تنفيذ كل القوالب المتكرّرة المستحقّة اليوم.
  * @returns {Promise<{executed:number, failed:number}>}
  */
 export async function runDueRecurring(env) {
-  const now = riyadhNow();
-  const day = now.getUTCDate();
-  const ym = now.toISOString().slice(0, 7); // YYYY-MM
-  const today = now.toISOString().slice(0, 10);
+  // اليوم بتوقيت الرياض (naf-format): العامل على UTC.
+  const now = new Date();
+  const today = riyadhDateISO(now);
+  const day = riyadhParts(now).day;
+  const ym = today.slice(0, 7); // YYYY-MM
 
   const due = await getDueRecurring(env.DB, day, ym);
   if (due.length === 0) return { executed: 0, failed: 0 };

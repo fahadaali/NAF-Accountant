@@ -12,7 +12,7 @@ import { renderFinancialReportPdf } from '../lib/report_pdf_view.js';
 import { notifyAdmins } from '../services/telegram.js';
 import { baseCurrency } from '../lib/currency.js';
 import { renderFinancialReport } from '../lib/report_render.js';
-import { escapeHtml, formatDate, formatMonth, isolate } from '../lib/format.js';
+import { escapeHtml, formatDate, formatMonth, isolate, riyadhDateISO, riyadhParts } from '../lib/format.js';
 import { authenticate } from '../lib/auth.js';
 import { writeLog } from '../lib/db.js';
 
@@ -45,8 +45,8 @@ const iso = (y, m, d) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).pad
  * @returns {{ after:string, before:string, label:string }}
  */
 export function periodRange(type, now = new Date()) {
-  const y = now.getUTCFullYear();
-  const m = now.getUTCMonth(); // 0-based
+  // الشهر الحالي بتوقيت الرياض لا UTC (naf-format).
+  const { year: y, monthIndex: m } = riyadhParts(now); // m من 0
 
   if (type === 'annual') {
     const py = y - 1;
@@ -145,7 +145,7 @@ export async function generateAndSendFinancialReport(env, type, deps = {}) {
       before,
       currency: baseCurrency(env),
       sections,
-      issuedOn: new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10), // توقيت السعودية
+      issuedOn: riyadhDateISO(), // توقيت الرياض
       markDataUri: await loadMarkDataUri(env),
     });
     const bytes = await renderPdf(env, buildReportDocument({ title, bodyHtml: pdfBody }));
@@ -222,9 +222,10 @@ reports.use('/reports/*', async (c, next) => {
 export async function generateAndSendReport(env) {
   const { count, items, partial } = await getWafeqDraftSummary(env);
 
-  const now = new Date();
-  // «2026/12» من naf-format — لا اسم شهر ولا أرقام هندية من لغة `ar` (§٥).
-  const monthLabel = formatMonth(now.getUTCFullYear(), now.getUTCMonth());
+  // «2026/12» من naf-format — لا اسم شهر ولا أرقام هندية من لغة `ar` (§٥)،
+  // والشهر بتوقيت الرياض.
+  const { year, monthIndex } = riyadhParts();
+  const monthLabel = formatMonth(year, monthIndex);
 
   const rows = items
     .slice(0, 100)

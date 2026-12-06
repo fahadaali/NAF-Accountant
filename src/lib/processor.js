@@ -31,7 +31,7 @@ import {
   downloadTelegramFile,
   diagnoseWebhook,
 } from '../services/telegram.js';
-import { COUNT_FORMS, formatCount } from './format.js';
+import { COUNT_FORMS, formatCount, riyadhDateISO } from './format.js';
 import { transcribeAudio } from '../services/transcription.js';
 import {
   analyzeTransaction,
@@ -81,10 +81,9 @@ const CONFIRM_WORDS = /^(تأكيد|تاكيد|نعم|أجل|اجل|تم|أكي�
    المستخدم على سؤال البوت كعملية جديدة بلا أي إشعار. */
 const CONVERSATION_TTL_MINUTES = 60;
 
-/** تاريخ الرسالة (YYYY-MM-DD) بتوقيت السعودية (UTC+3) من طابع تليجرام. */
+/** تاريخ الرسالة (YYYY-MM-DD) بتوقيت الرياض من طابع تليجرام — naf-format. */
 function messageDateISO(unixSeconds) {
-  const ms = (unixSeconds ? unixSeconds : Math.floor(Date.now() / 1000)) * 1000;
-  return new Date(ms + 3 * 3600 * 1000).toISOString().slice(0, 10);
+  return riyadhDateISO(unixSeconds ? unixSeconds * 1000 : Date.now());
 }
 
 /**

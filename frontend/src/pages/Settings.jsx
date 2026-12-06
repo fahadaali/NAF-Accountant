@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 
-import { CircleCheck, ShieldCheck, ShieldAlert, Send, ChartColumn, CircleAlert, CircleHelp } from 'lucide-react';
+import { CircleCheck, ShieldCheck, ShieldAlert, Send, ChartColumn, CircleAlert, CircleQuestionMark } from 'lucide-react';
 import { Alert, AlertDescription } from '../naf/ui/alert.jsx';
 import { Button } from '../naf/ui/button.jsx';
 import { Card } from '../naf/ui/card.jsx';
@@ -135,7 +135,7 @@ export default function Settings() {
                   <bdi className="block text-xs text-muted-foreground">{k.hint}</bdi>
                 </div>
                 {status == null ? (
-                  <Badge><CircleHelp size={16} aria-hidden="true" /> غير معروف</Badge>
+                  <Badge><CircleQuestionMark size={16} aria-hidden="true" /> غير معروف</Badge>
                 ) : ok ? (
                   <Badge variant="success"><ShieldCheck size={16} aria-hidden="true" /> مضبوط</Badge>
                 ) : (

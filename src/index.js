@@ -26,6 +26,7 @@ import { syncChartOfAccounts } from './services/sync.js';
 import { runDueRecurring } from './services/recurring.js';
 import { notifyAdmins, runWebhookWatchdog } from './services/telegram.js';
 import { writeLog } from './lib/db.js';
+import { riyadhParts } from './lib/format.js';
 
 const app = new Hono();
 
@@ -159,7 +160,7 @@ export default {
         // يوم 6 من كل شهر — التقارير المالية للفترة السابقة، بعد مهلة
         // REPORT_DELAY_DAYS ليكتمل إدخال قيودها في وافق. والمنطق يحدّد النوع
         // لتقليل مهام Cron:
-        const month = new Date().getUTCMonth(); // 0-based
+        const month = riyadhParts().monthIndex; // 0-based، بتوقيت الرياض
         runSafe('cron_financial_monthly', 'التقرير المالي الشهري', () =>
           generateAndSendFinancialReport(env, 'monthly')
         );

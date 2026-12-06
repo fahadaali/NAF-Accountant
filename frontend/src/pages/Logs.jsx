@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api } from '../lib/api.js';
-import { RefreshCw, CircleAlert, CircleCheck, CircleHelp, Info } from 'lucide-react';
+import { RefreshCw, CircleAlert, CircleCheck, CircleQuestionMark, Info } from 'lucide-react';
 import { fmtDateTime, fmtNumber } from '../lib/format.js';
 import { Alert, AlertDescription } from '../naf/ui/alert.jsx';
 import { Button } from '../naf/ui/button.jsx';
@@ -19,7 +19,7 @@ const STATUS_META = {
 
 /* حالةٌ لا يعرفها هذا الجدول تُعرض «غير معروف» (naf-terms.md «حالات عامة»)
    لا «معلومة»: إسقاطها إلى «معلومة» كان يُخفي حالةً لم تُسجَّل. */
-const UNKNOWN_STATUS = { label: 'غير معروف', variant: 'default', Icon: CircleHelp };
+const UNKNOWN_STATUS = { label: 'غير معروف', variant: 'default', Icon: CircleQuestionMark };
 
 const ACTION_AR = {
   transcribe: 'تفريغ صوتي',
