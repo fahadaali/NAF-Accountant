@@ -43,6 +43,8 @@ const TERMS = {
     expandPanel: "إظهار اللوحة",
     /** حسابٌ بلا اسم مسجَّل. لا البريد مكانه — naf-terms.md §١٠. */
     noName: "مستخدم",
+    /** رابط التخطّي، أوّل ما يبلغه المفتاح Tab — naf-terms.md. */
+    skipToContent: "تخطٍّ إلى المحتوى",
 };
 // الطيّ اختيار القارئ لا حالُ صفحة: يبقى بين الصفحات وبين الزيارات، وإلا
 // عادت اللوحة مع كل نقرة في منصةٍ تُحمَّل صفحاتها من الخادم.
@@ -66,6 +68,8 @@ export function useShell() {
 }
 // على الخادم لا رسم يُسبق، وuseLayoutEffect فيه يُنذر بلا فائدة.
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
+/** هدف رابط التخطّي. منصةٌ تعطي `AppContent` معرّفاً آخر تفقد الرابط. */
+const CONTENT_ID = "naf-content";
 export const AppShell = React.forwardRef(({ fixed = false, defaultCollapsed, className, children, ...props }, ref) => {
     const [open, setOpen] = React.useState(false);
     const [collapsed, setCollapsedState] = React.useState(defaultCollapsed ?? false);
@@ -160,6 +164,11 @@ export const AppShell = React.forwardRef(({ fixed = false, defaultCollapsed, cla
     }, [open]);
     return (<ShellContext.Provider value={{ open, setOpen, collapsed, setCollapsed }}>
         <div ref={ref} className={cn("naf-shell", fixed && "naf-shell--fixed", collapsed && "is-panel-collapsed", className)} {...props}>
+          {/* أوّل ما يبلغه المفتاح Tab: يتجاوز الشريط واللوحة إلى المحتوى.
+            مخفيّ حتى يُركَّز، وهدفه `AppContent` بمعرّفه. */}
+          <a href={`#${CONTENT_ID}`} className="naf-skip-link">
+            {TERMS.skipToContent}
+          </a>
           {children}
         </div>
       </ShellContext.Provider>);
@@ -517,7 +526,7 @@ export function AccountMenu({ name, email, role, avatarUrl, items = [], theme, o
         </div>) : null}
     </div>);
 }
-export const AppContent = React.forwardRef(({ flush = false, className, ...props }, ref) => (<main ref={ref} className={cn("naf-content", flush && "naf-content--flush", className)} {...props}/>));
+export const AppContent = React.forwardRef(({ flush = false, className, id = CONTENT_ID, ...props }, ref) => (<main ref={ref} id={id} tabIndex={-1} className={cn("naf-content", flush && "naf-content--flush", className)} {...props}/>));
 AppContent.displayName = "AppContent";
 export const AppMain = React.forwardRef(({ className, ...props }, ref) => (<div ref={ref} className={cn("naf-main", className)} {...props}/>));
 AppMain.displayName = "AppMain";

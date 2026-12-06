@@ -7,6 +7,7 @@
 import * as React from "react";
 import { Button } from "./button.jsx";
 import { Input } from "./input.jsx";
+import { FieldMessage } from "./field.jsx";
 import { RiyalSymbol } from "../currency/money.jsx";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, } from "./dialog.jsx";
 let enqueue = null;
@@ -41,9 +42,12 @@ function DialogHost() {
     // القيمة تُعاد عند تبدّل الطلب أثناء الرسم لا في أثرٍ بعده،
     // فلا يُرسم الحقل لحظةً بقيمة الطلب السابق.
     const [shown, setShown] = React.useState(null);
+    const [error, setError] = React.useState(null);
+    const errorId = React.useId();
     if (current !== shown) {
         setShown(current);
         setValue(current?.kind === "prompt" ? (current.defaultValue ?? "") : "");
+        setError(null);
     }
     React.useEffect(() => {
         enqueue = (request) => setQueue((q) => [...q, request]);
@@ -57,6 +61,13 @@ function DialogHost() {
             return;
         if (answer && blocked)
             return;
+        if (answer && current.kind === "prompt" && current.validate) {
+            const problem = current.validate(value);
+            if (problem) {
+                setError(problem);
+                return;
+            }
+        }
         if (current.kind === "confirm")
             current.resolve(answer);
         else if (current.kind === "alert")
@@ -76,13 +87,21 @@ function DialogHost() {
               {current.description && <DialogDescription>{current.description}</DialogDescription>}
             </DialogHeader>
 
-            {current.kind === "prompt" && (<label className="block space-y-2">
+            {current.kind === "prompt" && (<div className="space-y-2">
+              <label className="block space-y-2">
                 <span className="block text-sm font-medium text-foreground">{current.fieldLabel}</span>
                 <span className="relative block">
-                  <Input autoFocus required={current.required} inputMode={current.amount ? "decimal" : undefined} value={value} onChange={(event) => setValue(event.target.value)} className={current.amount ? "pe-10 tabular-nums" : undefined}/>
+                  <Input autoFocus required={current.required} inputMode={current.amount ? "decimal" : undefined} value={value} onChange={(event) => {
+                    setValue(event.target.value);
+                    setError(null);
+                }} aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined} className={current.amount ? "pe-10 tabular-nums" : undefined}/>
                   {current.amount && (<RiyalSymbol className="pointer-events-none absolute inset-y-0 end-3 flex items-center text-muted-foreground"/>)}
                 </span>
-              </label>)}
+              </label>
+              {error && (<FieldMessage id={errorId} tone="error">
+                  {error}
+                </FieldMessage>)}
+              </div>)}
 
             <DialogFooter>
               {current.kind === "alert" ? (<Button type="submit">إغلاق</Button>) : (<>
