@@ -4,7 +4,7 @@
    لا تعدّل هذا الملف — أي تغيير يحدث في السجلّ أولاً. */
 
 import * as React from "react";
-import { BriefcaseBusiness, Calculator, ClipboardCheck, ContactRound, FileChartColumn, GraduationCap, Headset, LibraryBig, Network, Package, PenTool, Radio, UserRoundSearch, Workflow, } from "lucide-react";
+import { BriefcaseBusiness, Calculator, ClipboardCheck, ContactRound, FileChartColumn, FileStack, Gavel, GraduationCap, Headset, HeartHandshake, IdCardLanyard, LibraryBig, MessagesSquare, Network, Package, PenTool, Radio, SquareKanban, Store, UserRoundSearch, Wallet, Warehouse, Workflow, } from "lucide-react";
 import { cn } from "../lib/utils.js";
 // أيقونة المنصة — في شريط المنصات وعلى بطاقتها في شبكة المركز.
 //
@@ -30,6 +30,15 @@ export const PLATFORM_ICONS = {
     package: Package,
     "pen-tool": PenTool,
     "contact-round": ContactRound,
+    "id-card-lanyard": IdCardLanyard,
+    "square-kanban": SquareKanban,
+    "messages-square": MessagesSquare,
+    "heart-handshake": HeartHandshake,
+    wallet: Wallet,
+    warehouse: Warehouse,
+    store: Store,
+    "file-stack": FileStack,
+    gavel: Gavel,
 };
 export function isPlatformIconKey(value) {
     return typeof value === "string" && Object.prototype.hasOwnProperty.call(PLATFORM_ICONS, value);

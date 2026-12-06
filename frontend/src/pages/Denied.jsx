@@ -50,7 +50,7 @@ export default function Denied() {
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      <Card className="w-full max-w-md p-8 text-center space-y-4">
+      <Card className="w-full max-w-page-narrow p-8 text-center space-y-4">
         <Icon className={`size-12 mx-auto ${reason.tone}`} aria-hidden="true" />
         <h1 className="text-2xl font-bold text-foreground">تعذّر الدخول</h1>
         <p className="text-muted-foreground">{reason.text}</p>

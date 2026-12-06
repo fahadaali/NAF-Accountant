@@ -6,52 +6,30 @@
 "use client";
 import * as React from "react";
 import { Monitor, Moon, Sun } from "lucide-react";
+import { applyThemeChoice, isThemeChoice, readThemeChoice, } from "../lib/appearance.js";
 import { SegmentedControl } from "./segmented-control.jsx";
-const STORAGE_KEY = "naf-theme";
-export function isThemeChoice(v) {
-    return v === "system" || v === "light" || v === "dark";
-}
+// الدوال في lib/appearance.ts بلا "use client" — يُعاد تصديرها هنا للاستيراد
+// القديم في المتصفّح؛ والخادم يستورد من @/lib/appearance وحده.
+export { applyThemeChoice, isThemeChoice, readThemeChoice };
+// مُبدِّل المظهر: ثلاث حالات لا حالتان — يتبع النظام، فاتح، داكن.
+//
+// حالتان فقط فخّ: قارئٌ نظامه فاتح واختار «فاتح» لا يجد طريقاً للعودة إلى
+// «يتبع النظام» عند تغيّره. ولذلك «يتبع النظام» هي الافتراض وتبقى خياراً ظاهراً.
+//
+// الاختيار يُحفظ، ويُطبَّق بوضع صنف .dark على عنصر الجذر — وهو ما يتوقّعه
+// naf-theme.css عبر @custom-variant dark.
+//
+// موضعه ثابت: «المظهر» في قائمة الحساب، في كل منصة وفي المركز. والاختيار
+// واحدٌ في حساب القارئ — يغيّره في منصةٍ فيجده في الأخرى وفي المركز. فالمنصة
+// تمرّر `value` من ملف المستخدم وتحفظ ما يصلها في `onValueChange` إلى الحساب.
+// وبلا `value` يعمل وحده بالمتصفّح — للمعاينة لا للمنصات.
+//
+// المصطلحات من naf-terms.md والأيقونات من naf-icons.md. الأيقونات لا تُقلب.
 const OPTIONS = [
     { value: "system", label: "يتبع النظام", icon: Monitor, iconOnly: true },
     { value: "light", label: "الوضع الفاتح", icon: Sun, iconOnly: true },
     { value: "dark", label: "الوضع الداكن", icon: Moon, iconOnly: true },
 ];
-/** يقرأ الاختيار المحفوظ — «يتبع النظام» إن لم يوجد أو تعذّر التخزين. */
-export function readThemeChoice() {
-    try {
-        const v = window.localStorage.getItem(STORAGE_KEY);
-        return v === "light" || v === "dark" ? v : "system";
-    }
-    catch {
-        return "system";
-    }
-}
-// متابعة النظام على مستوى الصفحة لا المكوّن: المُبدِّل داخل قائمةٍ لا تُركَّب
-// إلا مفتوحة، فمتابعةٌ في المكوّن تموت بإغلاقها.
-let stopWatchingSystem = null;
-/** يطبّق الاختيار على عنصر الجذر ويحفظه نسخةً في المتصفّح. */
-export function applyThemeChoice(choice) {
-    const root = document.documentElement;
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const dark = choice === "dark" || (choice === "system" && mq.matches);
-    root.classList.toggle("dark", dark);
-    stopWatchingSystem?.();
-    stopWatchingSystem = null;
-    if (choice === "system") {
-        const onChange = () => root.classList.toggle("dark", mq.matches);
-        mq.addEventListener("change", onChange);
-        stopWatchingSystem = () => mq.removeEventListener("change", onChange);
-    }
-    try {
-        if (choice === "system")
-            window.localStorage.removeItem(STORAGE_KEY);
-        else
-            window.localStorage.setItem(STORAGE_KEY, choice);
-    }
-    catch {
-        /* التخزين غير متاح — يبقى الاختيار لهذه الجلسة */
-    }
-}
 /**
  * مجموعة اختيار مقطّع للمظهر. تُعرض كمجموعة واحدة لأن الحالات الثلاث متكافئة،
  * ولأن إخفاء «يتبع النظام» داخل قائمة يجعلها خياراً منسيّاً.

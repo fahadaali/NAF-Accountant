@@ -14,6 +14,8 @@
 
 /* هيكل ناف — الشريط والترويسة وقائمة الحساب والدرج. عنصر naf-app-shell */
 @import './naf/naf-app-shell.css';
+/* طبقة التنقّل بين المنصات وعمود «منصات ناف» — مع naf-app-shell (v2.24.0) */
+@import './naf/naf-platform-switch.css';
 @import './naf-safe-area.css';
 
 /* الجسر المؤقت (@config) والثيم الموازي `naf` حُذفا في الدفعة ١.

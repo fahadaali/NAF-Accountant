@@ -5,9 +5,11 @@
 
 "use client";
 import * as React from "react";
-import { ChevronDown, ChevronLeft, House, LogOut, Menu, PanelRight } from "lucide-react";
+import { createPortal } from "react-dom";
+import { ChevronDown, ChevronLeft, Grip, House, LogOut, Menu, PanelRight } from "lucide-react";
 import { cn } from "../lib/utils.js";
 import { PlatformIcon } from "./platform-icon.jsx";
+import { PlatformSwitch } from "./platform-switch.jsx";
 import { ThemeToggle } from "./theme-toggle.jsx";
 // هيكل ناف الموحّد بطبقاته الثلاث (naf-terms.md §٢):
 //   Rail     — شريط المنصات: «في أيّ منصة أنا؟» — سطحٌ عميق في جهة البداية.
@@ -192,16 +194,108 @@ RailItem.displayName = "RailItem";
  * أعلاه ثابت وأسفله ثابت، والمنصات بينهما تتمرّر. وعلى الجوال يصير
  * شريطاً سفلياً بأربع خانات: كل المنصات، والمنصة الحالية، وما في نهايته.
  */
-export const Rail = React.forwardRef(({ homeHref, platforms, currentId, mark, children, className, ...props }, ref) => (<nav ref={ref} className={cn("naf-rail", className)} aria-label={TERMS.rail} {...props}>
-      <div className="naf-rail-start">
-        {mark ? <div className="naf-rail-mark">{mark}</div> : null}
-        {homeHref ? (<RailItem href={homeHref} label={TERMS.allPlatforms} icon={<House size={24} aria-hidden="true"/>}/>) : null}
-      </div>
-      <div className="naf-rail-list">
-        {platforms.map((platform) => (<RailItem key={platform.id} href={platform.href} label={platform.name} current={platform.id === currentId} icon={<PlatformIcon icon={platform.icon} name={platform.name}/>}/>))}
-      </div>
-      {children ? <div className="naf-rail-end">{children}</div> : null}
-    </nav>));
+export const Rail = React.forwardRef(({ homeHref, platforms, currentId, mark, children, className, ...props }, ref) => {
+    /* المنصة التي يجري الانتقال إليها. طبقة التنقّل تُعرض ولا تعترض: الرابط
+       لا يُلغى، فالتحويلة تنطلق في لحظة الضغط والطبقة تغطّي انتظارها. */
+    const [switchTo, setSwitchTo] = React.useState(null);
+    /* العودة بزرّ الرجوع تستعيد الصفحة من كاش المتصفّح والطبقة عليها، ولا
+       شيء يزيلها — `pageshow` يقع في الاستعادة كما يقع في التحميل الأول. */
+    React.useEffect(() => {
+        const clear = () => setSwitchTo(null);
+        window.addEventListener("pageshow", clear);
+        return () => window.removeEventListener("pageshow", clear);
+    }, []);
+    /* «منصات ناف» على الجوال — قائمةٌ تمتدّ من الزرّ إلى الأعلى بعرضه.
+       كشفٌ لا نافذة: الزرّ يفتحها ويغلقها، ولا غطاء يحجب الصفحة. ويغلقها
+       أيضاً Esc والضغط خارجها واختيار منصة. */
+    const [menuOpen, setMenuOpen] = React.useState(false);
+    const menuRef = React.useRef(null);
+    const menuButtonRef = React.useRef(null);
+    const menuId = React.useId();
+    const hasOthers = platforms.some((p) => p.id !== currentId);
+    function closeSheet() {
+        setMenuOpen(false);
+    }
+    React.useEffect(() => {
+        if (!menuOpen)
+            return;
+        function onKey(event) {
+            if (event.key !== "Escape")
+                return;
+            setMenuOpen(false);
+            menuButtonRef.current?.focus();
+        }
+        function onPointer(event) {
+            if (!menuRef.current?.contains(event.target))
+                setMenuOpen(false);
+        }
+        document.addEventListener("keydown", onKey);
+        document.addEventListener("pointerdown", onPointer);
+        return () => {
+            document.removeEventListener("keydown", onKey);
+            document.removeEventListener("pointerdown", onPointer);
+        };
+    }, [menuOpen]);
+    function onPlatformClick(id, event) {
+        /* اللسان نفسه وحده: ضغطةٌ بزرّ آخر أو بمُعدِّل تفتح لساناً جديداً ويبقى
+           القارئ هنا، وطبقةٌ تظهر له عندئذٍ لا شيء يزيلها. والمنصة المفتوحة
+           نفسها لا انتقال إليها. */
+        if (event.defaultPrevented || event.button !== 0)
+            return;
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+            return;
+        if (id === currentId)
+            return;
+        closeSheet();
+        setSwitchTo(id);
+    }
+    return (<nav ref={ref} className={cn("naf-rail", className)} aria-label={TERMS.rail} {...props}>
+        <div className="naf-rail-start">
+          {mark ? <div className="naf-rail-mark">{mark}</div> : null}
+          {homeHref ? (<RailItem href={homeHref} label={TERMS.allPlatforms} icon={<House size={24} aria-hidden="true"/>}/>) : null}
+        </div>
+        <div className="naf-rail-list">
+          {platforms.map((platform) => (<RailItem key={platform.id} href={platform.href} label={platform.name} current={platform.id === currentId} icon={<PlatformIcon icon={platform.icon} name={platform.name}/>} onClick={(event) => onPlatformClick(platform.id, event)}/>))}
+        </div>
+        {children ? <div className="naf-rail-end">{children}</div> : null}
+
+        {/* «منصات ناف» على الجوال وحده، آخرَ خانات الشريط السفلي: الشريط هناك
+            لا يتّسع لخانةٍ لكل منصة. وعلى الحاسب المنصات في الشريط نفسه،
+            فالخانة مخفيّة. ولا تظهر حين لا منصة أخرى يُنتقل إليها. */}
+        {hasOthers ? (<div ref={menuRef} className="naf-rail-platforms">
+            <button ref={menuButtonRef} type="button" className="naf-rail-item naf-rail-platforms-btn" aria-expanded={menuOpen} aria-controls={menuId} onClick={() => setMenuOpen((open) => !open)}>
+              <Grip size={24} aria-hidden="true"/>
+              <span className="naf-rail-tip">{TERMS.rail}</span>
+            </button>
+            <ul id={menuId} className="naf-rail-platforms-panel" aria-label={TERMS.rail} hidden={!menuOpen}>
+              {platforms.map((platform) => {
+                const current = platform.id === currentId;
+                return (<li key={platform.id}>
+                    <a href={platform.href} className="naf-rail-platforms-item" aria-current={current ? "page" : undefined} onClick={(event) => {
+                        if (current) {
+                            event.preventDefault();
+                            closeSheet();
+                            return;
+                        }
+                        onPlatformClick(platform.id, event);
+                    }}>
+                      <span className="naf-rail-platforms-icon">
+                        <PlatformIcon icon={platform.icon} name={platform.name}/>
+                      </span>
+                      <span className="naf-rail-platforms-name">{platform.name}</span>
+                    </a>
+                  </li>);
+            })}
+            </ul>
+          </div>) : null}
+
+        {/* في ‎document.body‎ لا داخل الشريط: طبقةٌ مثبّتة تغطّي المنفذ كلَّه،
+            وأبٌ ذو `filter` أو `transform` يجعلها تُقاس منه لا من المنفذ. */}
+        {switchTo
+            ? createPortal(<PlatformSwitch platforms={platforms} fromId={currentId} toId={switchTo}/>, document.body)
+            : null}
+      </nav>);
+});
 Rail.displayName = "Rail";
 /* ── لوحة الأقسام ── */
 export const Sidebar = React.forwardRef(({ className, children, onClick, ...props }, ref) => {
@@ -314,13 +408,35 @@ function initial(name) {
     return Array.from(name.trim())[0] ?? "؟";
 }
 /**
+ * الصورة الشخصية، أو أول حرف من الاسم بديلاً عنها. زخرفيةٌ دائماً: الاسم
+ * يُقرأ نصّاً بجوارها، فلا وصف للصورة.
+ *
+ * صورةٌ تتعذّر — حُذفت أو انقطع الاتصال — تسقط إلى الحرف لا إلى رمزٍ مكسور.
+ */
+export const UserAvatar = React.forwardRef(({ name, src, size = "md", className, ...props }, ref) => {
+    const [failed, setFailed] = React.useState(false);
+    // مصدرٌ جديد يستحقّ محاولةً جديدة. يُتتبَّع أثناء التصيير لا في useEffect:
+    // react-hooks 7 يرفض setState داخل effect (set-state-in-effect)، والتتبّع
+    // هنا يعيد الضبط قبل الرسم فلا تظهر الحروف لحظةً فوق صورةٍ صالحة.
+    const [lastSrc, setLastSrc] = React.useState(src);
+    if (src !== lastSrc) {
+        setLastSrc(src);
+        setFailed(false);
+    }
+    const shown = name?.trim() || TERMS.noName;
+    return (<span ref={ref} aria-hidden="true" className={cn("naf-avatar", size === "lg" && "naf-avatar--lg", className)} {...props}>
+        {src && !failed ? (<img src={src} alt="" className="naf-avatar-img" onError={() => setFailed(true)}/>) : (initial(shown))}
+      </span>);
+});
+UserAvatar.displayName = "UserAvatar";
+/**
  * قائمة الحساب: الهوية والمظهر وبنود المنصة ثم تسجيل الخروج.
  *
  * الخروج داخل القائمة لا زرّاً ظاهراً: زرٌّ منفرد بجوار الإشعارات يُنقر
  * سهواً، وهو إجراء لا رجعة فيه في الجلسة. والقائمة تجمع أوامر الحساب في
  * موضع واحد فلا يبحث القارئ عنها في خمس منصات في خمسة أماكن.
  */
-export function AccountMenu({ name, email, role, items = [], theme, onThemeChange, appearance, onLogout, className, }) {
+export function AccountMenu({ name, email, role, avatarUrl, items = [], theme, onThemeChange, appearance, onLogout, className, }) {
     const [open, setOpen] = React.useState(false);
     const wrapRef = React.useRef(null);
     const triggerRef = React.useRef(null);
@@ -350,9 +466,7 @@ export function AccountMenu({ name, email, role, items = [], theme, onThemeChang
     }, [open]);
     return (<div ref={wrapRef} className={cn("naf-account-wrap", className)}>
       <button ref={triggerRef} type="button" className="naf-account" aria-haspopup="menu" aria-expanded={open} aria-label={TERMS.account} onClick={() => setOpen((v) => !v)}>
-        <span className="naf-avatar" aria-hidden="true">
-          {initial(shown)}
-        </span>
+        <UserAvatar name={shown} src={avatarUrl}/>
         {/* الاسم وحده في الترويسة — لا الدور ولا البريد.
             كانت الخمس تعرض ثلاثة أشياء مختلفة في هذا الموضع: اثنتان
             الاسمَ ودرجتَه، واثنتان البريد، وواحدة البريد ودرجته. فمن

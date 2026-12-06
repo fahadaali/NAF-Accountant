@@ -92,7 +92,7 @@ export default function Members() {
   return (
     <div className="space-y-6">
       <Dialog open={!!pending} onOpenChange={(v) => { if (!v) { setPending(null); setReason(''); } }}>
-        <DialogContent className="max-w-md">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>سحب الوصول</DialogTitle>
             <DialogDescription>
