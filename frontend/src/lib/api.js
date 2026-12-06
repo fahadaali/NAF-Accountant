@@ -1,5 +1,5 @@
 import { saveBlob } from './download.js';
-import { isolate } from '../naf/lib/format.js';
+import { formatDate, isolate } from '../naf/lib/format.js';
 
 // ============================================================================
 // عميل الاتصال بالخلفية (API Client) + المصادقة
@@ -217,5 +217,6 @@ export async function downloadTransactionsCsv(filters = {}) {
   });
   const blob = await requestBlob(`/transactions/export?${qs.toString()}`, 'تعذّر التصدير. أعد المحاولة.');
   // الحفظ من `download.js`: الإبطال الفوري كان يقطع التنزيل على آيفون.
-  saveBlob(blob, `naf-transactions-${new Date().toISOString().slice(0, 10)}.csv`);
+  // اسم الملف بتاريخ اليوم بتوقيت الرياض من naf-format، بشرطات لا خطوط مائلة.
+  saveBlob(blob, `naf-transactions-${formatDate(new Date()).replaceAll('/', '-')}.csv`);
 }

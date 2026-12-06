@@ -81,6 +81,36 @@ export function formatCount(value, forms) {
   return form.replace('{n}', isolate(INTEGER_FORMAT.format(value)));
 }
 
+/* التوقيت — توأم ‎zoned()‎ و‎DEFAULT_TIME_ZONE‎ في naf-format. العامل يعمل
+   بتوقيت UTC، فطابعٌ في الحادية عشرة ليلاً بتوقيت الرياض يقع في اليوم التالي
+   هناك. كل «اليوم» و«الشهر الحالي» في الخادم من هنا، لا من ‎getUTC*‎ ولا من
+   إزاحة ثلاث ساعات تُكتب باليد (CLAUDE.md §٨). */
+export const DEFAULT_TIME_ZONE = 'Asia/Riyadh';
+const PARTS_FORMAT = new Intl.DateTimeFormat('en-US', {
+  timeZone: DEFAULT_TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/**
+ * أجزاء التاريخ بتوقيت الرياض، أرقاماً: الشهر من 0 إلى 11 كـ‎Date‎.
+ * @param {Date|number|string} [value] الآن افتراضاً.
+ * @returns {{ year:number, monthIndex:number, day:number }}
+ */
+export function riyadhParts(value = new Date()) {
+  const date = value instanceof Date ? value : new Date(value);
+  const parts = PARTS_FORMAT.formatToParts(date);
+  const get = (type) => Number(parts.find((part) => part.type === type)?.value);
+  return { year: get('year'), monthIndex: get('month') - 1, day: get('day') };
+}
+
+/** التاريخ ‎YYYY-MM-DD‎ بتوقيت الرياض — قيمةٌ تُخزَّن أو تُرسل، لا تُعرض. */
+export function riyadhDateISO(value = new Date()) {
+  const { year, monthIndex, day } = riyadhParts(value);
+  return `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
 /** رقم غير ماليّ (عدد، نسبة) بفاصلة آلاف. */
 export function formatNumber(value) {
   return NUMBER_FORMAT.format(Number(value || 0));

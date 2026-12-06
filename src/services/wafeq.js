@@ -11,6 +11,7 @@
 // ============================================================================
 
 import { briefApiError } from '../lib/http.js';
+import { riyadhDateISO } from '../lib/format.js';
 
 /** مسار مستند وافق حسب نوع العملية. */
 const DOC_PATHS = {
@@ -118,7 +119,7 @@ export async function postJournalEntryDraft(env, accounts, entries, opts = {}) {
 
   const payload = {
     status: 'DRAFT', // (وافق يتجاهله للقيود اليدوية ويرحّلها — راجع README)
-    date: date || new Date().toISOString().slice(0, 10),
+    date: date || riyadhDateISO(), // اليوم بتوقيت الرياض
     reference: description,
     currency,
     // لا نرسل حقل سعر صرف على مستوى القيد: التحويل محمولٌ في amount_to_bcy
