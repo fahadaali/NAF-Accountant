@@ -14,7 +14,7 @@ import { Checkbox } from '../naf/ui/checkbox.jsx';
 import { PageHeader } from '../naf/ui/page-header.jsx';
 import { Select } from '../naf/ui/select.jsx';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../naf/ui/table.jsx';
-import ConfirmDialog from '../components/ConfirmDialog.jsx';
+import { confirmDialog } from '../naf/ui/dialogs.jsx';
 
 const STATUS_OPTIONS = [
   { v: '', label: 'كل الحالات' },
@@ -72,7 +72,6 @@ export default function Transactions({ isAdmin }) {
   const [msg, setMsg] = useState(null);
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
-  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -122,20 +121,19 @@ export default function Transactions({ isAdmin }) {
 
   return (
     <div className="space-y-6">
-      <ConfirmDialog
-        open={confirmOpen}
-        onOpenChange={setConfirmOpen}
-        title="حذف العمليات المحدّدة"
-        description="تُحذف العمليات المحدّدة من سجلّ المنصة، ولا تتأثر القيود المرحّلة في وافق."
-        actionLabel="حذف"
-        onConfirm={deleteSelected}
-      />
       <PageHeader
         title="العمليات"
         description="فرز العمليات وتصفيتها وحذفها"
         actions={<>
           {isAdmin && selected.size > 0 && (
-            <Button variant="destructive" onClick={() => setConfirmOpen(true)} disabled={deleting}>
+            <Button variant="destructive" onClick={async () => {
+              if (await confirmDialog({
+                title: 'حذف العمليات المحدّدة',
+                description: 'تُحذف العمليات المحدّدة من سجلّ المنصة، ولا تتأثر القيود المرحّلة في وافق.',
+                confirmLabel: 'حذف',
+                destructive: true,
+              })) deleteSelected();
+            }} disabled={deleting}>
               <Trash2 size={20} aria-hidden="true" /> حذف المحدّد (<bdi>{fmtNumber(selected.size)}</bdi>)
             </Button>
           )}

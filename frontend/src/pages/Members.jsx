@@ -7,13 +7,9 @@ import { Badge } from '../naf/ui/badge.jsx';
 import { Button } from '../naf/ui/button.jsx';
 import { Card } from '../naf/ui/card.jsx';
 import { PageHeader } from '../naf/ui/page-header.jsx';
-import { Input } from '../naf/ui/input.jsx';
 import { Select } from '../naf/ui/select.jsx';
 import TelegramChats from '../components/TelegramChats.jsx';
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle,
-  DialogDescription, DialogFooter, DialogClose,
-} from '../naf/ui/dialog.jsx';
+import { promptDialog } from '../naf/ui/dialogs.jsx';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../naf/ui/table.jsx';
 
 /* أعضاء المنصة تحت الدخول الموحّد.
@@ -36,8 +32,6 @@ export default function Members() {
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
   const [warning, setWarning] = useState('');
-  const [pending, setPending] = useState(null);
-  const [reason, setReason] = useState('');
 
   const load = async () => {
     try {
@@ -78,43 +72,26 @@ export default function Members() {
     }
   };
 
-  const revoke = () => {
-    const member = pending;
-    setPending(null);
+  // السبب إلزامي، والزرّ هدّام: promptDialog بـrequired وdestructive (naf-dialogs v2.36.0).
+  const revoke = async (member) => {
+    const reason = await promptDialog({
+      title: 'سحب الوصول',
+      description: 'اكتب سبب التعطيل — يُعرض للمستخدمين على البطاقة',
+      fieldLabel: 'السبب',
+      confirmLabel: 'سحب',
+      required: true,
+      destructive: true,
+    });
+    if (reason === null || !reason.trim()) return;
     run(
       () => api.updateMember({ user_id: member.user_id, is_active: 0, reason: reason.trim() }),
       'تم السحب',
       'سُحب الوصول في هذه المنصة، ولم يبلغ السحبُ المركزَ. أعد المحاولة',
     );
-    setReason('');
   };
 
   return (
     <div className="space-y-6">
-      <Dialog open={!!pending} onOpenChange={(v) => { if (!v) { setPending(null); setReason(''); } }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>سحب الوصول</DialogTitle>
-            <DialogDescription>
-              اكتب سبب التعطيل — يُعرض للمستخدمين على البطاقة
-            </DialogDescription>
-          </DialogHeader>
-          <Input
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder="السبب"
-            aria-label="السبب"
-          />
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button variant="outline">إلغاء</Button>
-            </DialogClose>
-            <Button variant="destructive" disabled={!reason.trim()} onClick={revoke}>
-              سحب
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
       <PageHeader
         title="المستخدمون والصلاحيات"
@@ -188,7 +165,7 @@ export default function Members() {
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => { setReason(''); setPending(m); }}
+                      onClick={() => revoke(m)}
                     >
                       سحب
                     </Button>

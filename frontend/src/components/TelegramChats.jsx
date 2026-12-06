@@ -8,7 +8,7 @@ import { Card } from '../naf/ui/card.jsx';
 import { Checkbox } from '../naf/ui/checkbox.jsx';
 import { Input } from '../naf/ui/input.jsx';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../naf/ui/table.jsx';
-import ConfirmDialog from './ConfirmDialog.jsx';
+import { confirmDialog } from '../naf/ui/dialogs.jsx';
 
 /* محادثات تليجرام المصرّح لها — قسمٌ من «المستخدمون والصلاحيات».
 
@@ -23,7 +23,6 @@ export default function TelegramChats() {
   const [chatForm, setChatForm] = useState(EMPTY_CHAT);
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
-  const [pendingChat, setPendingChat] = useState(null);
 
   const load = async () => {
     try {
@@ -53,16 +52,6 @@ export default function TelegramChats() {
 
   return (
     <Card className="p-6 space-y-4">
-      {pendingChat && (
-        <ConfirmDialog
-          open={!!pendingChat}
-          onOpenChange={(v) => !v && setPendingChat(null)}
-          title="حذف المحادثة"
-          description="لن يستقبل النظام عمليات من هذه المحادثة."
-          actionLabel="حذف"
-          onConfirm={() => run(() => api.deleteChat(pendingChat.chat_id), 'تم الحذف.')}
-        />
-      )}
 
       <div>
         <h3 className="font-bold text-foreground mb-1">محادثات تليجرام المصرّح لها</h3>
@@ -153,7 +142,14 @@ export default function TelegramChats() {
                   </Button>
                   <Button variant="link" size="sm"
                     className="px-0 text-destructive"
-                    onClick={() => setPendingChat(ch)}
+                    onClick={async () => {
+                      if (await confirmDialog({
+                        title: 'حذف المحادثة',
+                        description: 'لن يستقبل النظام عمليات من هذه المحادثة.',
+                        confirmLabel: 'حذف',
+                        destructive: true,
+                      })) run(() => api.deleteChat(ch.chat_id), 'تم الحذف.');
+                    }}
                   >
                     حذف
                   </Button>

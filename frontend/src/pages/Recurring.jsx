@@ -10,7 +10,7 @@ import { Input } from '../naf/ui/input.jsx';
 import { Card } from '../naf/ui/card.jsx';
 import { PageHeader } from '../naf/ui/page-header.jsx';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../naf/ui/table.jsx';
-import ConfirmDialog from '../components/ConfirmDialog.jsx';
+import { confirmDialog } from '../naf/ui/dialogs.jsx';
 import { Badge } from '../naf/ui/badge.jsx';
 
 // المصطلحات من naf-terms.md § المصطلحات المحاسبية:
@@ -56,7 +56,6 @@ export default function Recurring() {
   const [transactions, setTransactions] = useState([]);
   const [form, setForm] = useState({ transaction_id: '', label: '', day_of_month: 1 });
   const [msg, setMsg] = useState('');
-  const [pending, setPending] = useState(null);
   const [error, setError] = useState('');
 
   const load = async () => {
@@ -88,16 +87,6 @@ export default function Recurring() {
 
   return (
     <div className="space-y-6">
-      {pending && (
-        <ConfirmDialog
-          open={!!pending}
-          onOpenChange={(v) => !v && setPending(null)}
-          title="حذف العملية المتكرّرة"
-          description={<>سيتوقّف إنشاء العملية المتكرّرة «<bdi>{pending.label}</bdi>» شهرياً، وتبقى العمليات السابقة كما هي.</>}
-          actionLabel="حذف"
-          onConfirm={() => run(() => api.deleteRecurring(pending.id), 'تم الحذف.')}
-        />
-      )}
       <PageHeader
         title="العمليات المتكرّرة"
         description="عمليات تُنشأ تلقائياً كل شهر في اليوم المحدّد"
@@ -206,7 +195,14 @@ export default function Recurring() {
                       </Button>
                       <Button variant="link" size="sm"
                         className="px-0 text-destructive"
-                        onClick={() => setPending(r)}
+                        onClick={async () => {
+                          if (await confirmDialog({
+                            title: 'حذف العملية المتكرّرة',
+                            description: <>سيتوقّف إنشاء العملية المتكرّرة «<bdi>{r.label}</bdi>» شهرياً، وتبقى العمليات السابقة كما هي.</>,
+                            confirmLabel: 'حذف',
+                            destructive: true,
+                          })) run(() => api.deleteRecurring(r.id), 'تم الحذف.');
+                        }}
                       >
                         حذف
                       </Button>
