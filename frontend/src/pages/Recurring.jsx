@@ -12,6 +12,7 @@ import { PageHeader } from '../naf/ui/page-header.jsx';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../naf/ui/table.jsx';
 import { confirmDialog } from '../naf/ui/dialogs.jsx';
 import { Badge } from '../naf/ui/badge.jsx';
+import { useNotice } from '../naf/ui/notice.jsx';
 
 // المصطلحات من naf-terms.md § المصطلحات المحاسبية:
 // «قيد محاسبي» لا «قيد يومية»، و«فاتورة مبيعات» لا «فاتورة بيع» —
@@ -55,7 +56,7 @@ export default function Recurring() {
   const [rows, setRows] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [form, setForm] = useState({ transaction_id: '', label: '', day_of_month: 1 });
-  const [msg, setMsg] = useState('');
+  const notice = useNotice(); // النجاح وخطأ الحفظ رسالةٌ عابرة — naf-notice
   const [error, setError] = useState('');
 
   const load = async () => {
@@ -74,14 +75,12 @@ export default function Recurring() {
   }, []);
 
   const run = async (fn, okMsg) => {
-    setMsg('');
-    setError('');
     try {
       await fn();
-      setMsg(okMsg);
+      notice.show(okMsg, 'success');
       await load();
     } catch (e) {
-      setError(e.message);
+      notice.show(e.message, 'error');
     }
   };
 
@@ -93,7 +92,7 @@ export default function Recurring() {
       />
 
       {error && <Alert variant="destructive"><CircleAlert /><AlertDescription>{error}</AlertDescription></Alert>}
-      {msg && <Alert variant="success"><CircleCheck /><AlertDescription>{msg}</AlertDescription></Alert>}
+      {notice.view}
 
       <Card className="p-6">
         <h3 className="font-bold text-foreground mb-1">إنشاء عملية متكرّرة</h3>

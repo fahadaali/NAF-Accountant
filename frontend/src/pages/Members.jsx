@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CircleAlert, CircleCheck, CircleSlash } from 'lucide-react';
+import { CircleAlert, CircleCheck, CircleSlash, TriangleAlert } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { formatDate } from '../naf/lib/format.js';
 import { Alert, AlertDescription } from '../naf/ui/alert.jsx';
@@ -11,6 +11,7 @@ import { Select } from '../naf/ui/select.jsx';
 import TelegramChats from '../components/TelegramChats.jsx';
 import { promptDialog } from '../naf/ui/dialogs.jsx';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../naf/ui/table.jsx';
+import { useNotice } from '../naf/ui/notice.jsx';
 
 /* أعضاء المنصة تحت الدخول الموحّد.
    المصادقة مركزية والصلاحيات موزّعة: العضوية تأتي من المركز، والدور يُقرّر
@@ -29,7 +30,7 @@ function stampDate(seconds) {
 
 export default function Members() {
   const [members, setMembers] = useState([]);
-  const [msg, setMsg] = useState('');
+  const notice = useNotice(); // النجاح وخطأ الحفظ رسالةٌ عابرة — naf-notice
   const [error, setError] = useState('');
   const [warning, setWarning] = useState('');
 
@@ -56,19 +57,17 @@ export default function Members() {
      والثلاثة مسجَّلة في `naf-terms.md` §١٠ · رسائل الصلاحية، وكلٌّ منها تخبر
      بما تمّ أوّلاً ثم بما لم يبلغ. */
   const run = async (fn, successMsg, unreportedMsg) => {
-    setMsg('');
-    setError('');
     setWarning('');
     try {
       const res = await fn();
-      setMsg(successMsg);
+      notice.show(successMsg, 'success');
       // التغيير المحلي وقع، وتبليغ المركز وحده هو ما تعذّر.
       if (res && res.reported === false) {
         setWarning(unreportedMsg);
       }
       await load();
     } catch (e) {
-      setError(e.message);
+      notice.show(e.message, 'error');
     }
   };
 
@@ -101,11 +100,9 @@ export default function Members() {
       {error && (
         <Alert variant="destructive"><CircleAlert /><AlertDescription>{error}</AlertDescription></Alert>
       )}
-      {msg && (
-        <Alert variant="success"><CircleCheck /><AlertDescription>{msg}</AlertDescription></Alert>
-      )}
+      {notice.view}
       {warning && (
-        <Alert variant="warning"><CircleAlert /><AlertDescription>{warning}</AlertDescription></Alert>
+        <Alert variant="warning"><TriangleAlert /><AlertDescription>{warning}</AlertDescription></Alert>
       )}
 
       <Card className="p-6">

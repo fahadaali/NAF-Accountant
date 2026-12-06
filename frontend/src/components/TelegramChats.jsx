@@ -9,6 +9,7 @@ import { Checkbox } from '../naf/ui/checkbox.jsx';
 import { Input } from '../naf/ui/input.jsx';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../naf/ui/table.jsx';
 import { confirmDialog } from '../naf/ui/dialogs.jsx';
+import { useNotice } from '../naf/ui/notice.jsx';
 
 /* محادثات تليجرام المصرّح لها — قسمٌ من «المستخدمون والصلاحيات».
 
@@ -21,7 +22,7 @@ const EMPTY_CHAT = { chat_id: '', label: '', is_admin: 0 };
 export default function TelegramChats() {
   const [chats, setChats] = useState([]);
   const [chatForm, setChatForm] = useState(EMPTY_CHAT);
-  const [msg, setMsg] = useState('');
+  const notice = useNotice(); // النجاح وخطأ الحفظ رسالةٌ عابرة — naf-notice
   const [error, setError] = useState('');
 
   const load = async () => {
@@ -39,14 +40,12 @@ export default function TelegramChats() {
   }, []);
 
   const run = async (fn, successMsg) => {
-    setMsg('');
-    setError('');
     try {
       await fn();
-      setMsg(successMsg);
+      notice.show(successMsg, 'success');
       await load();
     } catch (e) {
-      setError(e.message);
+      notice.show(e.message, 'error');
     }
   };
 
@@ -65,7 +64,7 @@ export default function TelegramChats() {
       </div>
 
       {error && <Alert variant="destructive"><CircleAlert /><AlertDescription>{error}</AlertDescription></Alert>}
-      {msg && <Alert variant="success"><CircleCheck /><AlertDescription>{msg}</AlertDescription></Alert>}
+      {notice.view}
 
       <form
         className="grid grid-cols-1 sm:grid-cols-4 gap-3"
