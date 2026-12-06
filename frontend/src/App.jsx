@@ -117,7 +117,7 @@ export default function App() {
   if (!user) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <Card className="w-full max-w-md p-8 text-center space-y-4">
+        <Card className="w-full max-w-page-narrow p-8 text-center space-y-4">
           <h1 className="text-2xl font-bold text-foreground">تعذّر الدخول</h1>
           <p className="text-muted-foreground">تعذّر التحقق من دخولك. أعد المحاولة.</p>
           <Button
@@ -190,7 +190,7 @@ function Unmatched({ isAdmin }) {
   const needsAdmin = !isAdmin && ADMIN_PATHS.includes(window.location.pathname);
   return (
     <main className="grid place-items-center p-6">
-      <div className="grid justify-items-center gap-4 max-w-prose text-center">
+      <div className="grid justify-items-center gap-4 text-center">
         {needsAdmin && <Lock className="text-muted-foreground" size={40} aria-hidden="true" />}
         <p className="text-base text-muted-foreground" role="status">
           {needsAdmin ? 'لا تملك صلاحية الوصول لهذه الصفحة' : 'الصفحة غير موجودة'}

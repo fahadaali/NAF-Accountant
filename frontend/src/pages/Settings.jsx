@@ -85,7 +85,7 @@ export default function Settings() {
   };
 
   return (
-    <div className="space-y-6 max-w-3xl">
+    <div className="space-y-6 max-w-page-default">
       <PageHeader title="الإعدادات" description="مفاتيح الربط وإرسال التقارير" />
 
       {error && <Alert variant="destructive"><CircleAlert /><AlertDescription>{error}</AlertDescription></Alert>}
