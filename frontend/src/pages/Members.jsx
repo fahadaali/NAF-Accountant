@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CircleAlert, CircleCheck, CircleSlash } from 'lucide-react';
+import { CircleAlert, CircleCheck, CircleSlash, TriangleAlert } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { formatDate } from '../naf/lib/format.js';
 import { Alert, AlertDescription } from '../naf/ui/alert.jsx';
@@ -7,14 +7,11 @@ import { Badge } from '../naf/ui/badge.jsx';
 import { Button } from '../naf/ui/button.jsx';
 import { Card } from '../naf/ui/card.jsx';
 import { PageHeader } from '../naf/ui/page-header.jsx';
-import { Input } from '../naf/ui/input.jsx';
 import { Select } from '../naf/ui/select.jsx';
 import TelegramChats from '../components/TelegramChats.jsx';
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle,
-  DialogDescription, DialogFooter, DialogClose,
-} from '../naf/ui/dialog.jsx';
+import { promptDialog } from '../naf/ui/dialogs.jsx';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../naf/ui/table.jsx';
+import { useNotice } from '../naf/ui/notice.jsx';
 
 /* أعضاء المنصة تحت الدخول الموحّد.
    المصادقة مركزية والصلاحيات موزّعة: العضوية تأتي من المركز، والدور يُقرّر
@@ -33,11 +30,9 @@ function stampDate(seconds) {
 
 export default function Members() {
   const [members, setMembers] = useState([]);
-  const [msg, setMsg] = useState('');
+  const notice = useNotice(); // النجاح وخطأ الحفظ رسالةٌ عابرة — naf-notice
   const [error, setError] = useState('');
   const [warning, setWarning] = useState('');
-  const [pending, setPending] = useState(null);
-  const [reason, setReason] = useState('');
 
   const load = async () => {
     try {
@@ -62,59 +57,40 @@ export default function Members() {
      والثلاثة مسجَّلة في `naf-terms.md` §١٠ · رسائل الصلاحية، وكلٌّ منها تخبر
      بما تمّ أوّلاً ثم بما لم يبلغ. */
   const run = async (fn, successMsg, unreportedMsg) => {
-    setMsg('');
-    setError('');
     setWarning('');
     try {
       const res = await fn();
-      setMsg(successMsg);
+      notice.show(successMsg, 'success');
       // التغيير المحلي وقع، وتبليغ المركز وحده هو ما تعذّر.
       if (res && res.reported === false) {
         setWarning(unreportedMsg);
       }
       await load();
     } catch (e) {
-      setError(e.message);
+      notice.show(e.message, 'error');
     }
   };
 
-  const revoke = () => {
-    const member = pending;
-    setPending(null);
+  // السبب إلزامي، والزرّ هدّام: promptDialog بـrequired وdestructive (naf-dialogs v2.36.0).
+  const revoke = async (member) => {
+    const reason = await promptDialog({
+      title: 'سحب الوصول',
+      description: 'اكتب سبب التعطيل — يُعرض للمستخدمين على البطاقة',
+      fieldLabel: 'السبب',
+      confirmLabel: 'سحب',
+      required: true,
+      destructive: true,
+    });
+    if (reason === null || !reason.trim()) return;
     run(
       () => api.updateMember({ user_id: member.user_id, is_active: 0, reason: reason.trim() }),
       'تم السحب',
       'سُحب الوصول في هذه المنصة، ولم يبلغ السحبُ المركزَ. أعد المحاولة',
     );
-    setReason('');
   };
 
   return (
     <div className="space-y-6">
-      <Dialog open={!!pending} onOpenChange={(v) => { if (!v) { setPending(null); setReason(''); } }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>سحب الوصول</DialogTitle>
-            <DialogDescription>
-              اكتب سبب التعطيل — يُعرض للمستخدمين على البطاقة
-            </DialogDescription>
-          </DialogHeader>
-          <Input
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder="السبب"
-            aria-label="السبب"
-          />
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button variant="outline">إلغاء</Button>
-            </DialogClose>
-            <Button variant="destructive" disabled={!reason.trim()} onClick={revoke}>
-              سحب
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
       <PageHeader
         title="المستخدمون والصلاحيات"
@@ -124,11 +100,9 @@ export default function Members() {
       {error && (
         <Alert variant="destructive"><CircleAlert /><AlertDescription>{error}</AlertDescription></Alert>
       )}
-      {msg && (
-        <Alert variant="success"><CircleCheck /><AlertDescription>{msg}</AlertDescription></Alert>
-      )}
+      {notice.view}
       {warning && (
-        <Alert variant="warning"><CircleAlert /><AlertDescription>{warning}</AlertDescription></Alert>
+        <Alert variant="warning"><TriangleAlert /><AlertDescription>{warning}</AlertDescription></Alert>
       )}
 
       <Card className="p-6">
@@ -188,7 +162,7 @@ export default function Members() {
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => { setReason(''); setPending(m); }}
+                      onClick={() => revoke(m)}
                     >
                       سحب
                     </Button>

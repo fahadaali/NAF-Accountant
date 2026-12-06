@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api, downloadTransactionsCsv } from '../lib/api.js';
 import StatusBadge from '../components/StatusBadge.jsx';
-import { Trash2, FileOutput, RefreshCw, Search, CircleAlert, ArrowUpNarrowWide, ArrowDownWideNarrow, CircleCheck } from 'lucide-react';
+import { Trash2, FileOutput, RefreshCw, Search, CircleAlert, ArrowUpNarrowWide, ArrowDownWideNarrow } from 'lucide-react';
 import MediaViewer from '../components/MediaViewer.jsx';
 import SourceIcon from '../components/SourceIcon.jsx';
 import { fmtDateTime, fmtNumber } from '../lib/format.js';
@@ -14,7 +14,8 @@ import { Checkbox } from '../naf/ui/checkbox.jsx';
 import { PageHeader } from '../naf/ui/page-header.jsx';
 import { Select } from '../naf/ui/select.jsx';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../naf/ui/table.jsx';
-import ConfirmDialog from '../components/ConfirmDialog.jsx';
+import { confirmDialog } from '../naf/ui/dialogs.jsx';
+import { useNotice } from '../naf/ui/notice.jsx';
 
 const STATUS_OPTIONS = [
   { v: '', label: 'كل الحالات' },
@@ -69,10 +70,9 @@ export default function Transactions({ isAdmin }) {
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [selected, setSelected] = useState(new Set());
   const [error, setError] = useState('');
-  const [msg, setMsg] = useState(null);
+  const notice = useNotice(); // النجاح وخطأ الحفظ رسالةٌ عابرة — naf-notice
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
-  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -107,14 +107,13 @@ export default function Transactions({ isAdmin }) {
   const deleteSelected = async () => {
     if (selected.size === 0) return;
     setDeleting(true);
-    setMsg('');
     try {
       const r = await api.deleteTransactions([...selected]);
       // naf-terms.md «محاسب ناف — الجمل المصحّحة»: العدد ومعدوده بـformatCount.
-      setMsg(`تم الحذف — ${formatCount(Number(r.deleted || 0), COUNT_FORMS.transaction)}.`);
+      notice.show(`تم الحذف — ${formatCount(Number(r.deleted || 0), COUNT_FORMS.transaction)}.`, 'success');
       await load();
     } catch (e) {
-      setError(e.message);
+      notice.show(e.message, 'error');
     } finally {
       setDeleting(false);
     }
@@ -122,26 +121,25 @@ export default function Transactions({ isAdmin }) {
 
   return (
     <div className="space-y-6">
-      <ConfirmDialog
-        open={confirmOpen}
-        onOpenChange={setConfirmOpen}
-        title="حذف العمليات المحدّدة"
-        description="تُحذف العمليات المحدّدة من سجلّ المنصة، ولا تتأثر القيود المرحّلة في وافق."
-        actionLabel="حذف"
-        onConfirm={deleteSelected}
-      />
       <PageHeader
         title="العمليات"
         description="فرز العمليات وتصفيتها وحذفها"
         actions={<>
           {isAdmin && selected.size > 0 && (
-            <Button variant="destructive" onClick={() => setConfirmOpen(true)} disabled={deleting}>
+            <Button variant="destructive" onClick={async () => {
+              if (await confirmDialog({
+                title: 'حذف العمليات المحدّدة',
+                description: 'تُحذف العمليات المحدّدة من سجلّ المنصة، ولا تتأثر القيود المرحّلة في وافق.',
+                confirmLabel: 'حذف',
+                destructive: true,
+              })) deleteSelected();
+            }} disabled={deleting}>
               <Trash2 size={20} aria-hidden="true" /> حذف المحدّد (<bdi>{fmtNumber(selected.size)}</bdi>)
             </Button>
           )}
           <Button variant="ghost"
             onClick={() =>
-              downloadTransactionsCsv(filters).catch((e) => setError(e.message))
+              downloadTransactionsCsv(filters).catch((e) => notice.show(e.message, 'error'))
             }
           >
             <FileOutput size={20} aria-hidden="true" /> تصدير CSV
@@ -151,7 +149,7 @@ export default function Transactions({ isAdmin }) {
       />
 
       {error && <Alert variant="destructive"><CircleAlert /><AlertDescription>{error}</AlertDescription></Alert>}
-      {msg && <Alert variant="success"><CircleCheck /><AlertDescription>{msg}</AlertDescription></Alert>}
+      {notice.view}
 
       {/* المرشّحات */}
       <Card className="p-6">

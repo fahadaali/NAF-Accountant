@@ -10,8 +10,9 @@ import { Input } from '../naf/ui/input.jsx';
 import { Card } from '../naf/ui/card.jsx';
 import { PageHeader } from '../naf/ui/page-header.jsx';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../naf/ui/table.jsx';
-import ConfirmDialog from '../components/ConfirmDialog.jsx';
+import { confirmDialog } from '../naf/ui/dialogs.jsx';
 import { Badge } from '../naf/ui/badge.jsx';
+import { useNotice } from '../naf/ui/notice.jsx';
 
 // المصطلحات من naf-terms.md § المصطلحات المحاسبية:
 // «قيد محاسبي» لا «قيد يومية»، و«فاتورة مبيعات» لا «فاتورة بيع» —
@@ -55,8 +56,7 @@ export default function Recurring() {
   const [rows, setRows] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [form, setForm] = useState({ transaction_id: '', label: '', day_of_month: 1 });
-  const [msg, setMsg] = useState('');
-  const [pending, setPending] = useState(null);
+  const notice = useNotice(); // النجاح وخطأ الحفظ رسالةٌ عابرة — naf-notice
   const [error, setError] = useState('');
 
   const load = async () => {
@@ -75,36 +75,24 @@ export default function Recurring() {
   }, []);
 
   const run = async (fn, okMsg) => {
-    setMsg('');
-    setError('');
     try {
       await fn();
-      setMsg(okMsg);
+      notice.show(okMsg, 'success');
       await load();
     } catch (e) {
-      setError(e.message);
+      notice.show(e.message, 'error');
     }
   };
 
   return (
     <div className="space-y-6">
-      {pending && (
-        <ConfirmDialog
-          open={!!pending}
-          onOpenChange={(v) => !v && setPending(null)}
-          title="حذف العملية المتكرّرة"
-          description={<>سيتوقّف إنشاء العملية المتكرّرة «<bdi>{pending.label}</bdi>» شهرياً، وتبقى العمليات السابقة كما هي.</>}
-          actionLabel="حذف"
-          onConfirm={() => run(() => api.deleteRecurring(pending.id), 'تم الحذف.')}
-        />
-      )}
       <PageHeader
         title="العمليات المتكرّرة"
         description="عمليات تُنشأ تلقائياً كل شهر في اليوم المحدّد"
       />
 
       {error && <Alert variant="destructive"><CircleAlert /><AlertDescription>{error}</AlertDescription></Alert>}
-      {msg && <Alert variant="success"><CircleCheck /><AlertDescription>{msg}</AlertDescription></Alert>}
+      {notice.view}
 
       <Card className="p-6">
         <h3 className="font-bold text-foreground mb-1">إنشاء عملية متكرّرة</h3>
@@ -206,7 +194,14 @@ export default function Recurring() {
                       </Button>
                       <Button variant="link" size="sm"
                         className="px-0 text-destructive"
-                        onClick={() => setPending(r)}
+                        onClick={async () => {
+                          if (await confirmDialog({
+                            title: 'حذف العملية المتكرّرة',
+                            description: <>سيتوقّف إنشاء العملية المتكرّرة «<bdi>{r.label}</bdi>» شهرياً، وتبقى العمليات السابقة كما هي.</>,
+                            confirmLabel: 'حذف',
+                            destructive: true,
+                          })) run(() => api.deleteRecurring(r.id), 'تم الحذف.');
+                        }}
                       >
                         حذف
                       </Button>

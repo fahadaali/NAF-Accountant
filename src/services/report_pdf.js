@@ -58,7 +58,7 @@ export function buildReportDocument({ title, bodyHtml }) {
   body {
     margin: 0;
     color: oklch(0.2350 0.0120 260.0000);
-    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    font-family: 'IBM Plex Sans Arabic', Tahoma, Arial, sans-serif; /* عائلة البريد — CLAUDE.md §١ */
     font-size: 10pt;
     line-height: 1.7;
     font-variant-numeric: tabular-nums;
@@ -141,7 +141,7 @@ export function buildReportDocument({ title, bodyHtml }) {
 
 const PAGE_FOOTER =
   '<div dir="ltr" style="width:100%;text-align:center;font-size:8pt;color:oklch(0.5000 0.0120 260.0000);' +
-  'font-family:sans-serif;"><span class="pageNumber"></span> / <span class="totalPages"></span></div>';
+  'font-family:\'IBM Plex Sans Arabic\', Tahoma, Arial, sans-serif;"><span class="pageNumber"></span> / <span class="totalPages"></span></div>';
 
 /**
  * شعار ناف من أصول اللوحة نفسها (ASSETS)، صورةً مضمّنة في المستند.

@@ -11,6 +11,7 @@ import { Spinner } from '../naf/ui/spinner.jsx';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../naf/ui/table.jsx';
 import { Badge } from '../naf/ui/badge.jsx';
 import { Select } from '../naf/ui/select.jsx';
+import { useNotice } from '../naf/ui/notice.jsx';
 
 // نوع الحساب تصنيف لا حالة. كان يأخذ رموز الرسوم: bg-chart-N/10 مع
 // text-chart-N. وهي رموز زينة لا رموز نصّ واجهة (§6)، ونصّها يسقط تحت
@@ -33,7 +34,7 @@ const EMPTY = { account_code: '', account_name: '', account_type: 'expense', waf
 export default function Accounts({ isAdmin }) {
   const [accounts, setAccounts] = useState([]);
   const [error, setError] = useState('');
-  const [msg, setMsg] = useState(null);
+  const notice = useNotice(); // النجاح وخطأ الحفظ رسالةٌ عابرة — naf-notice
   const [form, setForm] = useState(EMPTY);
   const [syncing, setSyncing] = useState(false);
   // النموذج يحفظ بالرمز: رمزٌ موجود في الشجرة يعدّل حسابه، وإلا أُضيف حساب.
@@ -62,24 +63,23 @@ export default function Accounts({ isAdmin }) {
         wafeq_account_id: form.wafeq_account_id.trim() || null,
       });
       setForm(EMPTY);
-      setMsg('تم الحفظ.');  // naf-terms.md §٤: «تم + المصدر»، و«بنجاح» من النبرة الممنوعة
+      notice.show('تم الحفظ.', 'success');  // naf-terms.md §٤: «تم + المصدر»، و«بنجاح» من النبرة الممنوعة
       load();
     } catch (e) {
-      setError(e.message);
+      notice.show(e.message, 'error');
     }
   };
 
   const sync = async () => {
     setSyncing(true);
-    setMsg('');
     try {
       const r = await api.syncAccounts();
       // العدد داخل bdi ومن formatNumber — لا رقم خام في جملة عربية
-      // naf-terms.md «محاسب ناف — نصوص الواجهة»: «تمت المزامنة» ثم سطر العدد.
-      setMsg(<>تمت المزامنة<br />عدد الحسابات: <bdi>{fmtNumber(r.synced)}</bdi></>);
+      // naf-terms.md: سطرٌ واحد في الرسالة العابرة، والعدد معزول.
+      notice.show(<>تمت المزامنة — عدد الحسابات: <bdi>{fmtNumber(r.synced)}</bdi></>, 'success');
       load();
     } catch (e) {
-      setError(e.message);
+      notice.show(e.message, 'error');
     } finally {
       setSyncing(false);
     }
@@ -102,7 +102,7 @@ export default function Accounts({ isAdmin }) {
       />
 
       {error && <Alert variant="destructive"><CircleAlert /><AlertDescription>{error}</AlertDescription></Alert>}
-      {msg && <Alert variant="success"><CircleCheck /><AlertDescription>{msg}</AlertDescription></Alert>}
+      {notice.view}
 
       {/* نموذج إضافة حساب — للمسؤول فقط.
           شرطُ عرضٍ لا `display:none`: الأخير يُبقي النموذج في الشجرة فيبلغه

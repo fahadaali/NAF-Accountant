@@ -8,6 +8,7 @@ import { Card } from '../naf/ui/card.jsx';
 import { PageHeader } from '../naf/ui/page-header.jsx';
 import { Spinner } from '../naf/ui/spinner.jsx';
 import { Badge } from '../naf/ui/badge.jsx';
+import { useNotice } from '../naf/ui/notice.jsx';
 
 const KEY_META = [
   // naf-terms.md «محاسب ناف — نصوص الواجهة»: «مفتاح ‹المنتج›»، واسم المنتج
@@ -38,7 +39,7 @@ export default function Settings() {
   const [status, setStatus] = useState(null);
   const [asr, setAsr] = useState(null);
   const [error, setError] = useState('');
-  const [msg, setMsg] = useState(null);
+  const notice = useNotice(); // النجاح وخطأ الحفظ رسالةٌ عابرة — naf-notice
   const [reporting, setReporting] = useState(false);
 
   const loadStatus = async () => {
@@ -59,12 +60,11 @@ export default function Settings() {
 
   const runReport = async () => {
     setReporting(true);
-    setMsg('');
     try {
       const r = await api.sendReport();
-      setMsg('تم إرسال ملخّص المسودات في وافق');
+      notice.show('تم إرسال ملخّص المسودات في وافق', 'success');
     } catch (e) {
-      setError(e.message);
+      notice.show(e.message, 'error');
     } finally {
       setReporting(false);
     }
@@ -72,13 +72,11 @@ export default function Settings() {
 
   const runFinancial = async (period) => {
     setReporting(true);
-    setMsg('');
-    setError('');
     try {
       const r = await api.sendFinancialReport(period);
-      setMsg('تم إرسال التقرير المالي إلى بيسكامب');
+      notice.show('تم إرسال التقرير المالي إلى بيسكامب', 'success');
     } catch (e) {
-      setError(e.message);
+      notice.show(e.message, 'error');
     } finally {
       setReporting(false);
     }
@@ -89,7 +87,7 @@ export default function Settings() {
       <PageHeader title="الإعدادات" description="مفاتيح الربط وإرسال التقارير" />
 
       {error && <Alert variant="destructive"><CircleAlert /><AlertDescription>{error}</AlertDescription></Alert>}
-      {msg && <Alert variant="success"><CircleCheck /><AlertDescription>{msg}</AlertDescription></Alert>}
+      {notice.view}
 
       {/* بطاقة «الحساب» (البريد والصلاحية وتسجيل الخروج) نُقلت إلى قائمة الحساب
           في الترويسة: ما يخصّ الحساب موضعه هناك وحده (naf-terms.md §٢). */}
