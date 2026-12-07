@@ -21,7 +21,8 @@
 // ============================================================================
 
 import { formatMoney } from './currency.js';
-import { asNumber, escapeHtml, formatDate, formatNumber, isolate } from './format.js';
+import { formatDate, formatDecimal, formatNumber, isolate } from './format.js';
+import { asNumber, escapeHtml, isoDatePart } from './values.js';
 import { renderWafeqReport, reportedPeriod } from './wafeq_report_view.js';
 
 /* بيسكامب ينقّي محتوى الرسالة ويحتفظ بمجموعة وسوم محدودة. الجداول ليست منها
@@ -85,11 +86,11 @@ function keyLabel(key) {
 function formatScalar(key, value, currency) {
   const num = asNumber(value);
   if (num !== null) {
-    return MONEY_KEY.test(key) ? formatMoney(num, currency) : isolate(formatNumber(num));
+    return MONEY_KEY.test(key) ? formatMoney(num, currency) : isolate(Number.isInteger(num) ? formatNumber(num) : formatDecimal(num));
   }
   if (typeof value === 'boolean') return isolate(String(value));
-  const date = formatDate(value);
-  if (date) return isolate(date);
+  const date = isoDatePart(value);
+  if (date) return isolate(formatDate(date));
   return isolateMixed(value);
 }
 

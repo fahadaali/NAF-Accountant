@@ -31,7 +31,7 @@ import {
   downloadTelegramFile,
   diagnoseWebhook,
 } from '../services/telegram.js';
-import { COUNT_FORMS, formatCount, riyadhDateISO } from './format.js';
+import { COUNT_FORMS, formatCount, formatDateKey } from './format.js';
 import { transcribeAudio } from '../services/transcription.js';
 import {
   analyzeTransaction,
@@ -83,7 +83,7 @@ const CONVERSATION_TTL_MINUTES = 60;
 
 /** تاريخ الرسالة (YYYY-MM-DD) بتوقيت الرياض من طابع تليجرام — naf-format. */
 function messageDateISO(unixSeconds) {
-  return riyadhDateISO(unixSeconds ? unixSeconds * 1000 : Date.now());
+  return formatDateKey(unixSeconds ? unixSeconds * 1000 : Date.now());
 }
 
 /**

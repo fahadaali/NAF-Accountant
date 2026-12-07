@@ -254,6 +254,11 @@ export const COUNT_FORMS = {
     problem: { one: "مشكلة واحدة", two: "مشكلتان", few: "{n} مشكلات", many: "{n} مشكلةً", other: "{n} مشكلة" },
     mainTask: { one: "مهمة رئيسية واحدة", two: "مهمتان رئيسيتان", few: "{n} مهام رئيسية", many: "{n} مهمةً رئيسية", other: "{n} مهمة رئيسية" },
     subtask: { one: "مهمة فرعية واحدة", two: "مهمتان فرعيتان", few: "{n} مهام فرعية", many: "{n} مهمةً فرعية", other: "{n} مهمة فرعية" },
+    month: { one: "شهر واحد", two: "شهران", few: "{n} أشهر", many: "{n} شهراً", other: "{n} شهر" },
+    specializedWork: { one: "عمل متخصّص واحد", two: "عملان متخصّصان", few: "{n} أعمال متخصّصة", many: "{n} عملاً متخصّصاً", other: "{n} عمل متخصّص" },
+    correspondence: { one: "مراسلة واحدة", two: "مراسلتان", few: "{n} مراسلات", many: "{n} مراسلةً", other: "{n} مراسلة" },
+    document: { one: "مستند واحد", two: "مستندان", few: "{n} مستندات", many: "{n} مستنداً", other: "{n} مستند" },
+    hearing: { one: "جلسة واحدة", two: "جلستان", few: "{n} جلسات", many: "{n} جلسةً", other: "{n} جلسة" },
 };
 /**
  * مدّة بالكلمات من ثوانٍ: 182 -> "3 دقائق وثانيتان"، 3600 -> "ساعة واحدة".
@@ -335,6 +340,17 @@ export function formatDualDate(value) {
 export function formatMonth(value) {
     const { year, month } = zoned(value);
     return `${year}/${month}`;
+}
+/**
+ * مفتاح يوم للبيانات لا للعرض: "2026-12-04" بالتوقيت المعتمد.
+ *
+ * لتجميع السجلّات باليوم، ومفاتيح التخزين، ومقارنة «اليوم» في الخادم —
+ * حيث يحتاج الكود يوم الرياض لا يوم UTC. لا يظهر للقارئ: العرض
+ * `formatDate`. يُرتَّب نصّاً ترتيبه زمنياً.
+ */
+export function formatDateKey(value) {
+    const { year, month, day } = zoned(value);
+    return `${year}-${month}-${day}`;
 }
 const WEEKDAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
 /**

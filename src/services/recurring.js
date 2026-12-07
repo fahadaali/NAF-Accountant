@@ -19,7 +19,7 @@ import {
 import { resolveContact } from './contacts.js';
 import { baseCurrency, normalizeCurrency, resolveExchangeRate } from '../lib/currency.js';
 import { sendTelegramMessage } from './telegram.js';
-import { formatDate, isolate, riyadhDateISO, riyadhParts } from '../lib/format.js';
+import { formatDate, formatDateKey, isolate } from '../lib/format.js';
 
 
 /**
@@ -29,8 +29,8 @@ import { formatDate, isolate, riyadhDateISO, riyadhParts } from '../lib/format.j
 export async function runDueRecurring(env) {
   // اليوم بتوقيت الرياض (naf-format): العامل على UTC.
   const now = new Date();
-  const today = riyadhDateISO(now);
-  const day = riyadhParts(now).day;
+  const today = formatDateKey(now);
+  const day = Number(today.slice(8, 10));
   const ym = today.slice(0, 7); // YYYY-MM
 
   const due = await getDueRecurring(env.DB, day, ym);
@@ -127,7 +127,7 @@ export async function runDueRecurring(env) {
         await sendTelegramMessage(
           env,
           item.notify_chat_id,
-          `✅ <b>تم تنفيذ عملية متكرّرة</b>\n\n${item.label}\nالتاريخ: ${isolate(formatDate(today) || today)}\nالمرجع في وافق: ${isolate(wafeqId)}`
+          `✅ <b>تم تنفيذ عملية متكرّرة</b>\n\n${item.label}\nالتاريخ: ${isolate(formatDate(today))}\nالمرجع في وافق: ${isolate(wafeqId)}`
         ).catch(() => {});
       }
     } catch (err) {
