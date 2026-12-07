@@ -12,7 +12,8 @@
 // بالعارض العام كما في الرسالة — لا يضيع قسم.
 // ============================================================================
 
-import { escapeHtml, formatCurrency, formatDate, formatSar, formatUsd, isolate } from './format.js';
+import { formatCurrency, formatDate, formatSar, formatUsd, isolate } from './format.js';
+import { escapeHtml } from './values.js';
 import { renderSection } from './report_render.js';
 import {
   BALANCE_FIELDS,
@@ -247,7 +248,7 @@ export function renderFinancialReportPdf({
   issuedOn,
   markDataUri,
 }) {
-  const range = `الفترة من ${isolate(formatDate(after) || after)} إلى ${isolate(formatDate(before) || before)}`;
+  const range = `الفترة من ${isolate(formatDate(after))} إلى ${isolate(formatDate(before))}`;
   const mark = markDataUri ? `<img class="mark" src="${escapeHtml(markDataUri)}" alt="">` : '';
 
   const header =
@@ -262,7 +263,7 @@ export function renderFinancialReportPdf({
   const footer =
     `<footer class="doc-foot"><p>تقرير ${escapeHtml(kindLabel)} آلي — الأرقام كما وردت من وافق ` +
     `دون احتساب أو تعديل.</p>` +
-    (issuedOn ? `<p>تاريخ الإصدار ${isolate(formatDate(issuedOn) || issuedOn)}</p>` : '') +
+    (issuedOn ? `<p>تاريخ الإصدار ${isolate(formatDate(issuedOn))}</p>` : '') +
     `</footer>`;
 
   return `${header}${body}${footer}`;

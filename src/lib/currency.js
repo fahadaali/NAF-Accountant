@@ -171,7 +171,9 @@ export function toBaseAmount(amount, rate) {
  */
 export function formatMoney(amount, currency) {
   const code = String(currency || 'SAR').toUpperCase();
-  if (code === 'SAR') return isolate(formatSar(amount));
-  if (code === 'USD') return isolate(formatUsd(amount));
-  return isolate(formatCurrency(amount, code));
+  // naf-format يأخذ رقماً؛ وما يصل من الاستخراج قد يكون نصّاً أو فارغاً.
+  const value = Number(amount || 0);
+  if (code === 'SAR') return isolate(formatSar(value));
+  if (code === 'USD') return isolate(formatUsd(value));
+  return isolate(formatCurrency(value, code));
 }

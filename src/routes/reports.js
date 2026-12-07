@@ -12,7 +12,8 @@ import { renderFinancialReportPdf } from '../lib/report_pdf_view.js';
 import { notifyAdmins } from '../services/telegram.js';
 import { baseCurrency } from '../lib/currency.js';
 import { renderFinancialReport } from '../lib/report_render.js';
-import { escapeHtml, formatDate, formatMonth, isolate, riyadhDateISO, riyadhParts } from '../lib/format.js';
+import { formatDate, formatDateKey, formatMonth, isolate } from '../lib/format.js';
+import { escapeHtml, isoDatePart } from '../lib/values.js';
 import { authenticate } from '../lib/auth.js';
 import { writeLog } from '../lib/db.js';
 
@@ -46,7 +47,9 @@ const iso = (y, m, d) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).pad
  */
 export function periodRange(type, now = new Date()) {
   // الشهر الحالي بتوقيت الرياض لا UTC (naf-format).
-  const { year: y, monthIndex: m } = riyadhParts(now); // m من 0
+  const today = formatDateKey(now);
+  const y = Number(today.slice(0, 4));
+  const m = Number(today.slice(5, 7)) - 1; // من 0
 
   if (type === 'annual') {
     const py = y - 1;
@@ -74,7 +77,7 @@ export function periodRange(type, now = new Date()) {
   return {
     after: iso(my, pm, 1),
     before: iso(my, pm, lastDay(my, pm)),
-    label: formatMonth(my, pm),
+    label: formatMonth(Date.UTC(my, pm, 15)),
   };
 }
 
@@ -145,7 +148,7 @@ export async function generateAndSendFinancialReport(env, type, deps = {}) {
       before,
       currency: baseCurrency(env),
       sections,
-      issuedOn: riyadhDateISO(), // توقيت الرياض
+      issuedOn: formatDateKey(new Date()), // توقيت الرياض
       markDataUri: await loadMarkDataUri(env),
     });
     const bytes = await renderPdf(env, buildReportDocument({ title, bodyHtml: pdfBody }));
@@ -224,12 +227,11 @@ export async function generateAndSendReport(env) {
 
   // «2026/12» من naf-format — لا اسم شهر ولا أرقام هندية من لغة `ar` (§٥)،
   // والشهر بتوقيت الرياض.
-  const { year, monthIndex } = riyadhParts();
-  const monthLabel = formatMonth(year, monthIndex);
+  const monthLabel = formatMonth(new Date());
 
   const rows = items
     .slice(0, 100)
-    .map((d) => `<li>${d.type} ${isolate(`#${d.number || d.id}`)} <em>(${isolate(formatDate(d.date) || d.date)})</em></li>`)
+    .map((d) => `<li>${d.type} ${isolate(`#${d.number || d.id}`)} <em>(${isolate(isoDatePart(d.date) ? formatDate(isoDatePart(d.date)) : d.date)})</em></li>`)
     .join('');
 
   // ما اقتُطع يُقال: العدد أعلاه أدنى من الحقيقي لا مساوٍ له.

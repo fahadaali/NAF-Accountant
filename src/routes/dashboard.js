@@ -7,7 +7,7 @@ import { Hono } from 'hono';
 import { syncChartOfAccounts } from '../services/sync.js';
 import { pickProvider } from '../services/transcription.js';
 import { authenticate } from '../lib/auth.js';
-import { riyadhDateISO } from '../lib/format.js';
+import { formatDateKey } from '../lib/format.js';
 
 const dashboard = new Hono();
 
@@ -140,7 +140,7 @@ dashboard.get('/transactions/export', async (c) => {
   return new Response(csv, {
     headers: {
       'Content-Type': 'text/csv; charset=utf-8',
-      'Content-Disposition': `attachment; filename="naf-transactions-${riyadhDateISO()}.csv"`,
+      'Content-Disposition': `attachment; filename="naf-transactions-${formatDateKey(new Date())}.csv"`,
     },
   });
 });

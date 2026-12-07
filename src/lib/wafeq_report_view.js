@@ -25,7 +25,8 @@
 // ============================================================================
 
 import { formatMoney } from './currency.js';
-import { asNumber, escapeHtml, formatDate, formatMonth, isolate } from './format.js';
+import { formatDate, formatMonth, isolate } from './format.js';
+import { asNumber, escapeHtml, isoDatePart } from './values.js';
 
 const MAX_DEPTH = 8; // حارسٌ من بنية دائرية أو عميقة بلا طائل.
 
@@ -136,7 +137,7 @@ function columnTitle(column) {
     const year = Number(from[1]);
     const month = Number(from[2]) - 1;
     const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-    if (Number(to[3]) === lastDay) return formatMonth(year, month);
+    if (Number(to[3]) === lastDay) return formatMonth(Date.UTC(year, month, 15));
   }
   return hasText(column.label) ? text(column.label) : '';
 }
@@ -312,10 +313,10 @@ function renderTrialBalance(data, currency) {
 export function reportedPeriod(data) {
   const overview = isObj(data) && isObj(data.overview) ? data.overview : null;
   if (!overview) return null;
-  const pick = (keys) => keys.map((k) => formatDate(overview[k])).find(Boolean) || null;
+  const pick = (keys) => keys.map((k) => isoDatePart(overview[k])).find(Boolean) || null;
   const from = pick(['from_date', 'date_from', 'date_after', 'start_date']);
   const to = pick(['to_date', 'date_to', 'date_before', 'end_date']);
-  return from && to ? { from, to } : null;
+  return from && to ? { from: formatDate(from), to: formatDate(to) } : null;
 }
 
 /**

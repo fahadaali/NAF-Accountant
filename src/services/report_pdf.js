@@ -15,7 +15,7 @@
 // الملف تعذّر.
 // ============================================================================
 
-import { escapeHtml } from '../lib/format.js';
+import { escapeHtml } from '../lib/values.js';
 
 /*
  * ═══ استثناء الطباعة (CLAUDE.md §١) ═══
