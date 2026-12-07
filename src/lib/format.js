@@ -1,5 +1,5 @@
 /* ============================================================================
-   مرآة naf-format للخادم — من سجلّ ناف: fahadaali/naf-ui، الإصدار v2.46.0،
+   مرآة naf-format للخادم — من سجلّ ناف: fahadaali/naf-ui، الإصدار v2.47.0،
    الملف registry/naf/lib/format.ts، كاملاً بلا تغيير (CLAUDE.md §8).
 
    العامل لا يستورد frontend/src/naf، فتُنسخ الدوال هنا: isolate وformatAmount
