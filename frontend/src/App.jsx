@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
-import { Lock } from 'lucide-react';
+import { Lock, SearchX } from 'lucide-react';
 import { Button } from './naf/ui/button.jsx';
 import { Card } from './naf/ui/card.jsx';
 import Layout from './components/Layout.jsx';
@@ -183,15 +183,17 @@ const ADMIN_PATHS = ['/recurring', '/team', '/members'];
  * — وهي حال هذه الشاشة. ولا تُستعار `ShieldX`: تلك لمن رُدّ على باب منصة
  * فلم يدخلها، واستعارتها هنا تجعل من يقف داخلها يقرأ أنه مُنع منها.
  *
- * وتظهر مع «لا صلاحية» وحدها: المسار غير الموجود ليس حكماً على القارئ،
- * فلا قفل عليه.
+ * والمسار غير الموجود يأخذ `SearchX`: «الصفحة غير موجودة (404)» في
+ * `naf-icons.md`، لكل المنصات. لا قفل عليه: ليس حكماً على القارئ.
  */
 function Unmatched({ isAdmin }) {
   const needsAdmin = !isAdmin && ADMIN_PATHS.includes(window.location.pathname);
   return (
     <main className="grid place-items-center p-6">
       <div className="grid justify-items-center gap-4 text-center">
-        {needsAdmin && <Lock className="text-muted-foreground" size={40} aria-hidden="true" />}
+        {needsAdmin
+          ? <Lock className="text-muted-foreground" size={40} aria-hidden="true" />
+          : <SearchX className="text-muted-foreground" size={40} aria-hidden="true" />}
         <p className="text-base text-muted-foreground" role="status">
           {needsAdmin ? 'لا تملك صلاحية الوصول لهذه الصفحة' : 'الصفحة غير موجودة'}
         </p>

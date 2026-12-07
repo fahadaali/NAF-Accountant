@@ -4,7 +4,7 @@
    لا تعدّل هذا الملف — أي تغيير يحدث في السجلّ أولاً. */
 
 import * as React from "react";
-import { BriefcaseBusiness, Calculator, ClipboardCheck, ContactRound, FileChartColumn, FileStack, Gavel, GraduationCap, Headset, HeartHandshake, IdCardLanyard, LibraryBig, MessagesSquare, Network, Package, PenTool, Radio, SquareKanban, Store, UserRoundSearch, Wallet, Warehouse, Workflow, } from "lucide-react";
+import { BriefcaseBusiness, Calculator, ClipboardCheck, ContactRound, FileChartColumn, Sheet, FileStack, Gavel, GraduationCap, Headset, HeartHandshake, IdCardLanyard, LibraryBig, MessagesSquare, Network, Package, PenTool, Radio, SquareKanban, Store, UserRoundSearch, Wallet, Warehouse, Workflow, } from "lucide-react";
 import { cn } from "../lib/utils.js";
 // أيقونة المنصة — في شريط المنصات وعلى بطاقتها في شبكة المركز.
 //
@@ -22,6 +22,7 @@ export const PLATFORM_ICONS = {
     "clipboard-check": ClipboardCheck,
     calculator: Calculator,
     "file-chart-column": FileChartColumn,
+    sheet: Sheet,
     "graduation-cap": GraduationCap,
     headset: Headset,
     "user-round-search": UserRoundSearch,
@@ -52,11 +53,12 @@ export function isPlatformIconKey(value) {
 export function platformInitials(name) {
     // الكلمة الأولى التي فيها حرف: «12 منصة» تُعطي «من» لا «؟».
     const words = name.trim().split(/\s+/).filter((w) => /\p{L}/u.test(w));
-    if (words.length === 0)
+    const word = words[0];
+    if (word === undefined)
         return "؟";
-    const first = words[0].startsWith("ال") && Array.from(words[0]).length > 3
-        ? words[0].slice(2)
-        : words[0];
+    const first = word.startsWith("ال") && Array.from(word).length > 3
+        ? word.slice(2)
+        : word;
     const letters = Array.from(first).filter((ch) => /\p{L}/u.test(ch));
     return letters.slice(0, 2).join("") || "؟";
 }

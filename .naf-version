@@ -1,7 +1,7 @@
-v2.36.0
+v2.43.1
 
 fahadaali/naf-ui — إصدار منشور ومُوسَّم.
-https://github.com/fahadaali/naf-ui/releases/tag/v2.36.0
+https://github.com/fahadaali/naf-ui/releases/tag/v2.43.1
 
 ترحيل ناف 2.0 جارٍ على دفعات. الجرد في audit/naf-2/ (فرع claude/naf-2-audit).
 ما تستهلكه هذه المنصة من 2.0 يُدرَج هنا دفعةً دفعة:
@@ -41,6 +41,10 @@ https://github.com/fahadaali/naf-ui/releases/tag/v2.36.0
 - اللحاق الثالث (v2.36.0) — naf-rules وnaf-theme وformat وmoney (RiyalSymbol) وdialog
   وnaf-dialogs (DialogHost في الجذر، وconfirmDialog وpromptDialog بدل النوافذ المحلية)
   وnaf-notice (الرسائل العابرة للنجاح وخطأ الحفظ)، وعائلة خطّ PDF بنصّ البريد.
+- اللحاق الرابع (v2.43.1) — naf-rules وformat (formatRelativeTime وformatCountNoun
+  وformatWeekday) وapp-shell (رابط التخطّي) وnaf-app-shell.css (وقلب Undo2) وdialogs
+  (التحقّق في promptDialog، ومعه field) وplatform-icon وsegmented-control، و`SearchX`
+  في شاشة «الصفحة غير موجودة».
 
 الرقم يُكتب هنا وحده. لا تكرّره في ترويسات ملفات naf/ — تكراره في
 عشرة مواضع هو نفسه مصدر انحراف.
