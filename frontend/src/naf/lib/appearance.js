@@ -1,4 +1,4 @@
-/* من سجلّ ناف: fahadaali/naf-ui (فرع claude/dark-light-mode-issues-2hhbu3، بعد v2.54.0 — يُحدَّث الرقم بعد الدمج والإصدار) — الملف registry/naf/lib/appearance.ts.
+/* من سجلّ ناف: fahadaali/naf-ui#v2.54.1 — الملف registry/naf/lib/appearance.ts.
    حُوّل من TypeScript إلى JavaScript آلياً (المنصة بلا TS) بـtypescript.transpileModule:
    حُذفت الأنواع وحدها، وعُدّلت مسارات الاستيراد. لا سطر منطق تغيّر.
    لا تعدّل هذا الملف — أي تغيير يحدث في السجلّ أولاً. */
