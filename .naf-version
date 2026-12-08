@@ -1,7 +1,7 @@
-v2.47.0
+v2.54.1
 
 fahadaali/naf-ui — إصدار منشور ومُوسَّم.
-https://github.com/fahadaali/naf-ui/releases/tag/v2.47.0
+https://github.com/fahadaali/naf-ui/releases/tag/v2.54.1
 
 ترحيل ناف 2.0 جارٍ على دفعات. الجرد في audit/naf-2/ (فرع claude/naf-2-audit).
 ما تستهلكه هذه المنصة من 2.0 يُدرَج هنا دفعةً دفعة:
@@ -51,3 +51,6 @@ https://github.com/fahadaali/naf-ui/releases/tag/v2.47.0
 
 الرقم يُكتب هنا وحده. لا تكرّره في ترويسات ملفات naf/ — تكراره في
 عشرة مواضع هو نفسه مصدر انحراف.
+- ثبات المظهر (v2.54.1) — naf-theme (color-scheme يتبع الوضع) وlib/appearance (commitTheme وsyncAccountAppearance
+  وparseAppearance يفتح غلاف ردّ المركز)، وLayout وhub.js. باقي المكوّنات على ما في سطور الدفعات أعلاه
+  ولم تُراجَع في هذه الدفعة.

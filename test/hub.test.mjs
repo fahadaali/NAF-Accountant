@@ -83,7 +83,8 @@ test('الشريط: تعذّر المركز يعطي قائمةً فارغة ل�
 
 test('المظهر: القراءة تعيد سجلّ المركز', async () => {
   const record = { theme: 'dark', glass: 'medium', backdrop: 'mint', motion: true };
-  const m = mockFetch(() => Response.json(record));
+  // المركز يردّ السجلّ داخل غلاف { appearance } — naf-appearance.md.
+  const m = mockFetch(() => Response.json({ appearance: record }));
   try {
     const res = await call(MEMBER, '/api/appearance');
     assert.equal(res.status, 200);
