@@ -68,7 +68,10 @@ hub.get('/appearance', async (c) => {
   try {
     const res = await callHub(c.env, `/api/appearance?sub=${encodeURIComponent(user.id)}`);
     if (!res || !res.ok) return c.json({ ok: false, error: 'appearance_unavailable' }, 502);
-    const record = await res.json();
+    // الردّ في غلاف { appearance } — السجلّ داخله (naf-appearance.md).
+    const body = await res.json();
+    const record = body && typeof body.appearance === 'object' ? body.appearance : null;
+    if (!record) return c.json({ ok: false, error: 'appearance_unavailable' }, 502);
     return c.json({ ok: true, appearance: record });
   } catch (e) {
     console.warn('appearance_unavailable', e?.name || e);

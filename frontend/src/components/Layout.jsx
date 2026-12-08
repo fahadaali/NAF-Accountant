@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, ArrowLeftRight, TrendingUp, ListTree,
@@ -11,8 +11,8 @@ import {
 import { SectionPanel } from '../naf/ui/section-panel.jsx';
 import { NafLogo } from '../naf/brand/naf-logo.jsx';
 import {
-  applyAppearance, parseAppearance, readCachedAppearance,
-} from '../naf/ui/appearance-settings.jsx';
+  commitTheme, flushPendingTheme, readCachedAppearance, syncAccountAppearance,
+} from '../naf/lib/appearance.js';
 import { api } from '../lib/api.js';
 
 /* ═══ هيكل ناف 2.0 — يُركَّب ولا يُعاد بناؤه (CLAUDE.md §٤) ═══
@@ -63,22 +63,33 @@ function CloseDrawerOnNavigate() {
   return null;
 }
 
+/** يكتب الوضع إلى الحساب عبر خادم المنصة؛ true فقط إن أقرّ المركز (الخادم يردّ 502 عند فشله فيرمي `request`). */
+const writeTheme = (theme) => api.setTheme(theme).then((r) => r?.ok === true, () => false);
+
 /**
- * المظهر من الحساب في المركز (naf-appearance.md): يُطبَّق عند التحميل وعند
- * العودة إلى الصفحة، ويُكتب الوضع إلى الحساب حين يغيّره القارئ. ولا تحفظ
- * المنصة نسختها: ما في المتصفّح ذاكرةُ `applyAppearance` لمنع الوميض وحده.
+ * المظهر من الحساب في المركز (naf-appearance.md): يُقرأ عند التركيب وعند
+ * العودة إلى الصفحة، ويُكتب الوضع إلى الحساب حين يغيّره القارئ.
+ *
+ * - كل قراءة تمرّ على `syncAccountAppearance`: ردٌّ ناقص يُهمل (كان يتحوّل إلى
+ *   «يتبع النظام» فيمحو الاختيار)، واختيارٌ لم يقرّه الحساب بعد يبقى مطبّقاً
+ *   ويُعاد إرساله.
+ * - `commitTheme` يطبّق الاختيار فوراً ويعلّقه ثم يكتبه. ولا تحفظ المنصة نسختها:
+ *   ما في المتصفّح ذاكرةُ منع الوميض، والمعلّق طابورُ كتابة يُمحى بإقرار الحساب.
  */
 function useAccountAppearance() {
   const [prefs, setPrefs] = useState(() => readCachedAppearance());
+  const prefsRef = useRef(prefs);
+  prefsRef.current = prefs;
 
   const load = useCallback(async () => {
     try {
       const res = await api.appearance();
-      const next = parseAppearance(res.appearance);
-      applyAppearance(next);
-      setPrefs(next);
+      const next = syncAccountAppearance(res.appearance, writeTheme);
+      if (next) setPrefs(next);
+      else flushPendingTheme(writeTheme);
     } catch (_) {
-      /* المركز متعذّر — يبقى ما طبّقه سكربت الإقلاع، والقراءة التالية تعيده. */
+      /* المركز متعذّر — يبقى ما طبّقه سكربت الإقلاع، ويُعاد إرسال المعلّق. */
+      flushPendingTheme(writeTheme);
     }
   }, []);
 
@@ -92,12 +103,7 @@ function useAccountAppearance() {
   }, [load]);
 
   const setTheme = (theme) => {
-    // يُطبَّق فوراً ثم يُكتب: لا ينتظر القارئ الشبكة ليرى ما اختاره. وإن
-    // فشلت الكتابة يبقى مطبّقاً هنا، والقراءة التالية من الحساب تعيد ما فيه.
-    const next = { ...prefs, theme };
-    setPrefs(next);
-    applyAppearance(next);
-    api.setTheme(theme).catch(() => {});
+    setPrefs(commitTheme(prefsRef.current, theme, writeTheme));
   };
 
   return [prefs, setTheme];

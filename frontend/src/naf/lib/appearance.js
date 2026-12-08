@@ -1,4 +1,4 @@
-/* من سجلّ ناف: fahadaali/naf-ui — الملف registry/naf/lib/appearance.ts.
+/* من سجلّ ناف: fahadaali/naf-ui (فرع claude/dark-light-mode-issues-2hhbu3، بعد v2.54.0 — يُحدَّث الرقم بعد الدمج والإصدار) — الملف registry/naf/lib/appearance.ts.
    حُوّل من TypeScript إلى JavaScript آلياً (المنصة بلا TS) بـtypescript.transpileModule:
    حُذفت الأنواع وحدها، وعُدّلت مسارات الاستيراد. لا سطر منطق تغيّر.
    لا تعدّل هذا الملف — أي تغيير يحدث في السجلّ أولاً. */
@@ -16,8 +16,10 @@
 //   للخادم والمتصفّح  الأنواع، DEFAULT_APPEARANCE، isThemeChoice،
 //                     parseAppearance، APPEARANCE_BOOT_SCRIPT
 //   للمتصفّح وحده     readThemeChoice، applyThemeChoice، readCachedAppearance،
-//                     applyAppearance — تلمس window وdocument عند استدعائها،
-//                     فاستيرادها في الخادم آمن واستدعاؤها هناك خطأ.
+//                     applyAppearance، commitTheme، syncAccountAppearance،
+//                     applySnapshotAppearance، flushPendingTheme — تلمس window
+//                     وdocument عند استدعائها، فاستيرادها في الخادم آمن
+//                     واستدعاؤها هناك خطأ.
 export const DEFAULT_APPEARANCE = {
     theme: "system",
     glass: "clear",
@@ -35,12 +37,30 @@ function isGlass(v) {
 function isBackdrop(v) {
     return v === "mint" || v === "sunset" || v === "violet" || v === "neutral";
 }
+const RECORD_KEYS = ["theme", "glass", "backdrop", "motion"];
+function isPlainRecord(v) {
+    return !!v && typeof v === "object" && !Array.isArray(v);
+}
+/**
+ * يعيد السجلّ نفسه من أيّ شكلٍ يصل: السجلّ مباشرةً (الحقل `appearance` في رمز
+ * الدخول)، أو في غلاف `{ appearance: {...} }` (ردّ `GET /api/appearance` في
+ * المركز). ردٌّ لا يحمل أيّ حقلٍ من الأربعة — `{ ok: false }` أو جسمٌ فارغ —
+ * ليس سجلّاً فيعيد null. كانت المنصات تمرّر الغلاف إلى parseAppearance فيقرأ
+ * كل حقلٍ غائباً ويعيد الافتراضي «يتبع النظام»: فيمحو كل قراءةٍ اختيار القارئ.
+ */
+function unwrapAppearance(value) {
+    if (!isPlainRecord(value))
+        return null;
+    if (RECORD_KEYS.some((k) => k in value))
+        return value;
+    return isPlainRecord(value.appearance) ? unwrapAppearance(value.appearance) : null;
+}
 /**
  * يقرأ الاختيار كما خزّنه الحساب أو المتصفّح. ما نقص أو لم يُعرف يأخذ
  * الافتراضي — قيمةٌ من إصدارٍ أحدث لا تكسر منصةً أقدم. آمنة في الخادم.
  */
 export function parseAppearance(value) {
-    const v = (value && typeof value === "object" ? value : {});
+    const v = (unwrapAppearance(value) ?? {});
     return {
         theme: isThemeChoice(v.theme) ? v.theme : DEFAULT_APPEARANCE.theme,
         glass: isGlass(v.glass) ? v.glass : DEFAULT_APPEARANCE.glass,
@@ -120,6 +140,131 @@ export function applyAppearance(prefs) {
     catch {
         // تخزينٌ محجوب — يبقى الاختيار لهذه الصفحة، والحساب يعيده في الزيارة التالية.
     }
+}
+const PENDING_KEY = "naf-theme-pending";
+/** مهلة اختيارٍ لم يقرّه الحساب: بعدها يعود الحساب سيّداً. */
+const PENDING_TTL_MS = 10 * 60 * 1000;
+/** بعد الإقرار تبقى حمايةٌ قصيرة من قراءةٍ أُرسلت قبل الكتابة ووصلت بعدها. */
+const ACKED_GRACE_MS = 60 * 1000;
+function readPending() {
+    try {
+        const raw = window.localStorage.getItem(PENDING_KEY);
+        if (raw === null)
+            return null;
+        const v = JSON.parse(raw);
+        if (v && isThemeChoice(v.theme) && typeof v.at === "number") {
+            const now = Date.now();
+            const live = typeof v.acked === "number" ? now - v.acked < ACKED_GRACE_MS : now - v.at < PENDING_TTL_MS;
+            if (live)
+                return { theme: v.theme, at: v.at, acked: v.acked };
+        }
+        window.localStorage.removeItem(PENDING_KEY);
+    }
+    catch {
+        // تخزينٌ محجوب أو قيمة تالفة — لا اختيار معلّق.
+    }
+    return null;
+}
+function storePending(p) {
+    try {
+        window.localStorage.setItem(PENDING_KEY, JSON.stringify(p));
+    }
+    catch {
+        // تخزينٌ محجوب — يعمل الإرسال بلا حماية، كما كان.
+    }
+}
+let flushing = null;
+async function runFlush(write) {
+    // حلقةٌ قصيرة: إن استُبدل المعلّق بأحدث أثناء الإرسال أُرسل الأحدث.
+    for (let i = 0; i < 3; i += 1) {
+        const p = readPending();
+        if (!p || p.acked !== undefined)
+            return;
+        let ok = false;
+        try {
+            ok = await write(p.theme);
+        }
+        catch {
+            ok = false;
+        }
+        if (!ok)
+            return;
+        const cur = readPending();
+        if (cur && cur.at === p.at) {
+            storePending({ ...cur, acked: Date.now() });
+            return;
+        }
+    }
+}
+/**
+ * للمتصفّح: يرسل الاختيار المعلّق إن وُجد. تستدعيه المنصة عند التركيب وعند
+ * العودة إلى الصفحة؛ فشلُه لا يرمي، ويبقى الاختيار معلّقاً للمحاولة التالية.
+ */
+export function flushPendingTheme(write) {
+    if (!flushing) {
+        flushing = runFlush(write).finally(() => {
+            flushing = null;
+        });
+    }
+    return flushing;
+}
+/**
+ * للمتصفّح: القارئ اختار وضعاً. يُطبَّق فوراً ويُعلَّق ثم يُكتب؛ وإن فشلت
+ * الكتابة بقي مطبّقاً وأُعيدت المحاولة. تعيد السجلّ المطبَّق لتحفظه المنصة في
+ * حالة الواجهة.
+ */
+export function commitTheme(prefs, theme, write) {
+    const next = { ...prefs, theme };
+    storePending({ theme, at: Date.now() });
+    applyAppearance(next);
+    void flushPendingTheme(write);
+    return next;
+}
+/**
+ * للمتصفّح: يطبّق ما قرأته المنصة من الحساب. القيمة التي ليست كائناً (ردٌّ
+ * ناقص أو فارغ) تُهمَل — لا تُحوَّل إلى الافتراضي فتمحو الوضع. وإن كان في
+ * المتصفّح اختيارٌ لم يقرّه الحساب فهو الأحدث: يبقى مطبّقاً وتُعاد كتابته.
+ * تعيد السجلّ المطبَّق، أو null إن لم يُطبَّق شيء.
+ */
+export function syncAccountAppearance(account, write) {
+    if (!unwrapAppearance(account))
+        return null;
+    const prefs = parseAppearance(account);
+    const pending = readPending();
+    if (!pending) {
+        applyAppearance(prefs);
+        return prefs;
+    }
+    if (prefs.theme === pending.theme) {
+        // الحساب لحق به. إن لم يكن أُقرّ بعد فقد أقرّته القراءة نفسها.
+        storePending({ ...pending, acked: pending.acked ?? Date.now() });
+        applyAppearance(prefs);
+        return prefs;
+    }
+    const kept = { ...prefs, theme: pending.theme };
+    applyAppearance(kept);
+    if (pending.acked === undefined)
+        void flushPendingTheme(write);
+    return kept;
+}
+/**
+ * للمتصفّح: اللقطة داخل رمز الدخول. هي قيمةٌ وقت الإصدار لا مصدر: تُطبَّق
+ * مرّةً لمتصفّحٍ لا نسخة فيه (أول زيارة) لتفادي وميض الافتراضي، وما سوى ذلك
+ * تغلبه النسخة المحفوظة والقراءة الحيّة. تعيد السجلّ المطبَّق أو null.
+ */
+export function applySnapshotAppearance(snapshot) {
+    if (!unwrapAppearance(snapshot))
+        return null;
+    try {
+        if (window.localStorage.getItem(CACHE_KEY) !== null)
+            return null;
+    }
+    catch {
+        // تخزينٌ محجوب — لا نسخة تغلبها، فتُطبَّق.
+    }
+    const prefs = parseAppearance(snapshot);
+    applyAppearance(prefs);
+    return prefs;
 }
 /**
  * سطرٌ يوضع في `<head>` قبل أي CSS يُرسم: يطبّق النسخة المحفوظة قبل الرسم
