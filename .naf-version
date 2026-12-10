@@ -1,7 +1,7 @@
-v2.54.1
+v3.0.0
 
 fahadaali/naf-ui — إصدار منشور ومُوسَّم.
-https://github.com/fahadaali/naf-ui/releases/tag/v2.54.1
+https://github.com/fahadaali/naf-ui/releases/tag/v3.0.0
 
 ترحيل ناف 2.0 جارٍ على دفعات. الجرد في audit/naf-2/ (فرع claude/naf-2-audit).
 ما تستهلكه هذه المنصة من 2.0 يُدرَج هنا دفعةً دفعة:
@@ -54,3 +54,8 @@ https://github.com/fahadaali/naf-ui/releases/tag/v2.54.1
 - ثبات المظهر (v2.54.1) — naf-theme (color-scheme يتبع الوضع) وlib/appearance (commitTheme وsyncAccountAppearance
   وparseAppearance يفتح غلاف ردّ المركز)، وLayout وhub.js. باقي المكوّنات على ما في سطور الدفعات أعلاه
   ولم تُراجَع في هذه الدفعة.
+- هيكل ثابت وحركة موحّدة (v3.0.0، لحاقٌ من v2.54.1) — naf-theme (شرح رموز الحركة) وapp-shell
+  وnaf-app-shell.css: الهيكل بارتفاع الشاشة والتمرير في .naf-content وحده، وعمود «منصات ناف»
+  وقائمة الحساب بـdata-state تبقى في الشجرة. لا شاشة في المنصة كانت تقيس النافذة
+  (لا scrollTo ولا مستمع scroll ولا IntersectionObserver ولا sticky ولا لوحة ترويسة خاصة)،
+  فلا انتقال للمنصة نفسها. naf-platform-switch.css وsection-panel بلا تغيير في هذا الإصدار.
