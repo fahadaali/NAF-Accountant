@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import {
   AppShell, AppMain, AppHeader, HeaderStart, HeaderEnd, AppContent,
-  Rail, RailItem, MenuButton, PanelToggle, Breadcrumbs, AccountMenu, useShell,
+  Rail, RailItem, MenuButton, PanelToggle, Breadcrumbs, AccountMenu, ShellBackdrop, useShell,
 } from '../naf/ui/app-shell.jsx';
 import { SectionPanel } from '../naf/ui/section-panel.jsx';
 import { NafLogo } from '../naf/brand/naf-logo.jsx';
@@ -198,6 +198,9 @@ function ShellBody({ children, user, center, onLogout, isAdmin }) {
 
         <AppContent>{children}</AppContent>
       </AppMain>
+
+      {/* الحجاب يُكتب بعد المحتوى دائماً لا شرطاً — naf-section-panel.md «الحالة والحركة». */}
+      <ShellBackdrop />
     </>
   );
 }
